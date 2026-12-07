@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; frame-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Device &amp; Browser Diagnostics | AbideCrest</title>
 <style>
 :root {
@@ -32,9 +32,17 @@ main { padding-block: clamp(32px, 7vw, 80px) 56px; }
 h1 { font-size: clamp(2.05rem, 5.7vw, 3.85rem); letter-spacing: -.055em; line-height: 1.08; margin: 0; }
 .intro { color: var(--muted); max-width: 64ch; margin: 16px 0 20px; }
 .actions { display: flex; gap: 9px; flex-wrap: wrap; }
-button { font: inherit; font-weight: 670; min-height: 44px; padding: 8px 15px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+button, select { font: inherit; min-height: 44px; padding: 8px 15px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; }
+button { font-weight: 670; cursor: pointer; }
 button:hover { border-color: var(--accent); }
 button:disabled { opacity: .65; cursor: wait; }
+.quick-tests { margin-bottom: 24px; }
+.quick-tests p { color: var(--muted); margin: 0 0 12px; font-size: .875rem; }
+.test-result { margin-top: 12px; }
+.test-result label { display: block; margin-bottom: 5px; }
+.test-result select { max-width: 100%; }
+select:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.pdf-frame { display: block; width: 100%; height: clamp(300px, 60vh, 650px); border: 1px solid var(--line); border-radius: 9px; margin-top: 12px; background: #fff; }
 .primary { background: var(--accent); border-color: var(--accent); color: #10241e; }
 .primary:hover { background: #a7f3d9; }
 .status { min-height: 1.5em; margin: 9px 0 18px; color: var(--muted); font-size: .875rem; }
@@ -66,6 +74,32 @@ textarea { display: block; width: calc(100% - 36px); margin: 0 18px 18px; min-he
 <main class="wrap">
   <h1>Device &amp; browser diagnostics</h1>
   <p class="intro">See what your browser reports about this device. The report stays in this tab until you choose to copy or download it.</p>
+  <section class="quick-tests" aria-labelledby="quick-tests-heading">
+    <h2 class="report-heading" id="quick-tests-heading">Pop-up and PDF tests</h2>
+    <p>These tests use sample content on AbideCrest. Other sites may have different browser permissions.</p>
+    <div class="actions">
+      <button id="test-popup" type="button" disabled>Test Pop-up Window</button>
+      <button id="preview-pdf" type="button" disabled>Preview Test PDF</button>
+      <button id="download-pdf" type="button" disabled>Download Test PDF</button>
+    </div>
+    <div class="test-result" id="preview-result" hidden>
+      <label for="preview-confirmation">Did the sample PDF appear below?</label>
+      <select id="preview-confirmation">
+        <option value="">Select a result</option>
+        <option value="Confirmed visible">Yes, I can see it</option>
+        <option value="Reported missing or blank">No, it’s missing or blank</option>
+      </select>
+      <iframe class="pdf-frame" id="pdf-frame" title="AbideCrest sample PDF"></iframe>
+    </div>
+    <div class="test-result" id="download-result" hidden>
+      <label for="download-confirmation">Did the sample PDF download?</label>
+      <select id="download-confirmation">
+        <option value="">Select a result</option>
+        <option value="Confirmed downloaded">Yes, it downloaded</option>
+        <option value="Reported download failed">No, it didn’t download</option>
+      </select>
+    </div>
+  </section>
   <div class="actions">
     <button class="primary" id="copy" type="button" disabled>Copy report</button>
     <button id="download" type="button" disabled>Download JSON</button>
@@ -96,7 +130,22 @@ const rawPanel = document.querySelector("#raw-panel");
 const copyButton = document.querySelector("#copy");
 const downloadButton = document.querySelector("#download");
 const refreshButton = document.querySelector("#refresh");
+const popupButton = document.querySelector("#test-popup");
+const previewPdfButton = document.querySelector("#preview-pdf");
+const downloadPdfButton = document.querySelector("#download-pdf");
+const pdfFrame = document.querySelector("#pdf-frame");
+const previewResult = document.querySelector("#preview-result");
+const downloadResult = document.querySelector("#download-result");
+const previewConfirmation = document.querySelector("#preview-confirmation");
+const downloadConfirmation = document.querySelector("#download-confirmation");
 const unavailable = "Unavailable";
+const testResults = {
+  "Pop-up window or tab": "Not tested",
+  "Sample PDF preview": "Not tested",
+  "Sample PDF download": "Not tested"
+};
+let currentReport;
+let samplePdfUrl;
 
 function read(probe) {
   try {
@@ -256,6 +305,7 @@ async function collectReport() {
   const checkedAt = new Date();
 
   return {
+    "Pop-up and PDF tests": testResults,
     "Browser & system": {
       "Browser (reported or inferred)": read(() => brands(extra?.fullVersionList) ||
         browserFromAgent(agent ?? "") || brands(hints?.brands)),
@@ -375,9 +425,13 @@ async function refresh() {
   emptyReport.textContent = "Reading values from this browser…";
   try {
     const report = await collectReport();
+    currentReport = report;
     render(report);
     copyButton.disabled = false;
     downloadButton.disabled = false;
+    popupButton.disabled = false;
+    previewPdfButton.disabled = false;
+    downloadPdfButton.disabled = false;
     statusMessage.textContent = "Updated " + new Date(report.Snapshot["Captured at (UTC)"]).toLocaleTimeString();
   } catch {
     emptyReport.textContent = "The browser could not build a report. Select Refresh to try again.";
@@ -386,6 +440,90 @@ async function refresh() {
     refreshButton.disabled = false;
   }
 }
+
+function updateTestResult(label, result) {
+  testResults[label] = result;
+  render(currentReport);
+  statusMessage.textContent = label + ". " + result + ".";
+}
+
+function getSamplePdfUrl() {
+  if (samplePdfUrl) return samplePdfUrl;
+
+  // Keep the PDF ASCII so string lengths match byte offsets in its cross-reference table.
+  const pageText = [
+    "BT /F1 24 Tf 72 700 Td (AbideCrest Test PDF) Tj ET",
+    "BT /F1 12 Tf 72 668 Td (If you can read this, your PDF viewer displayed the sample.) Tj ET",
+    "BT /F1 12 Tf 72 644 Td (This page contains sample text only.) Tj ET"
+  ].join("\n") + "\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length " + pageText.length + " >>\nstream\n" + pageText + "endstream"
+  ];
+  const offsets = [];
+  let pdf = "%PDF-1.4\n";
+  for (const [index, object] of objects.entries()) {
+    offsets.push(String(pdf.length).padStart(10, "0") + " 00000 n \n");
+    pdf += (index + 1) + " 0 obj\n" + object + "\nendobj\n";
+  }
+  const xrefOffset = pdf.length;
+  pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n" + offsets.join("");
+  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
+  samplePdfUrl = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+  return samplePdfUrl;
+}
+
+function downloadFile(url, name) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+popupButton.addEventListener("click", () => {
+  const popup = read(() => window.open("about:blank", "_blank", "popup,width=460,height=320"));
+  if (!popup || popup.closed) {
+    updateTestResult("Pop-up window or tab", "Could not open");
+    return;
+  }
+  read(() => {
+    popup.opener = null;
+    popup.document.title = "AbideCrest Pop-up Test";
+    const heading = popup.document.createElement("h1");
+    heading.textContent = "Pop-up test successful";
+    const message = popup.document.createElement("p");
+    message.textContent = "You can close this window and return to Device Diagnostics.";
+    popup.document.body.append(heading, message);
+  });
+  updateTestResult("Pop-up window or tab", "Opened successfully");
+});
+
+previewPdfButton.addEventListener("click", () => {
+  pdfFrame.src = getSamplePdfUrl();
+  previewResult.hidden = false;
+  previewConfirmation.value = "";
+  updateTestResult("Sample PDF preview", "Preview requested. Confirm whether it appeared");
+});
+
+downloadPdfButton.addEventListener("click", () => {
+  downloadFile(getSamplePdfUrl(), "abidecrest-test.pdf");
+  downloadResult.hidden = false;
+  downloadConfirmation.value = "";
+  updateTestResult("Sample PDF download", "Download requested. Confirm whether it downloaded");
+});
+
+previewConfirmation.addEventListener("change", () => {
+  updateTestResult("Sample PDF preview", previewConfirmation.value || "Preview requested. Confirm whether it appeared");
+});
+
+downloadConfirmation.addEventListener("change", () => {
+  updateTestResult("Sample PDF download", downloadConfirmation.value || "Download requested. Confirm whether it downloaded");
+});
 
 copyButton.addEventListener("click", async () => {
   try {
@@ -402,12 +540,7 @@ copyButton.addEventListener("click", async () => {
 downloadButton.addEventListener("click", () => {
   const blob = new Blob([raw.value], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "abidecrest-device-diagnostics.json";
-  document.body.append(link);
-  link.click();
-  link.remove();
+  downloadFile(url, "abidecrest-device-diagnostics.json");
   setTimeout(() => URL.revokeObjectURL(url), 30000);
   statusMessage.textContent = "JSON download requested.";
 });
