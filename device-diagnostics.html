@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Device &amp; Browser Diagnostics | AbideCrest</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a1420;
+  --panel: #112031;
+  --line: #2a3c50;
+  --fg: #edf5fc;
+  --muted: #adc0d3;
+  --accent: #8aeac9;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.5; }
+a { color: var(--accent); text-underline-offset: .24em; }
+a:focus-visible, button:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+header { border-bottom: 1px solid var(--line); background: #0c1927; }
+header .wrap { min-height: 68px; display: flex; align-items: center; }
+.brand { display: inline-flex; gap: 11px; align-items: center; font-size: 1.1rem; font-weight: 760; color: var(--fg); text-decoration: none; }
+.brand:hover { text-decoration: underline; }
+.brand span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #10241e; }
+main { padding-block: clamp(32px, 7vw, 80px) 56px; }
+h1 { font-size: clamp(2.05rem, 5.7vw, 3.85rem); letter-spacing: -.055em; line-height: 1.08; margin: 0; }
+.intro { color: var(--muted); max-width: 64ch; margin: 16px 0 20px; }
+.actions { display: flex; gap: 9px; flex-wrap: wrap; }
+button { font: inherit; font-weight: 670; min-height: 44px; padding: 8px 15px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .65; cursor: wait; }
+.primary { background: var(--accent); border-color: var(--accent); color: #10241e; }
+.primary:hover { background: #a7f3d9; }
+.status { min-height: 1.5em; margin: 9px 0 18px; color: var(--muted); font-size: .875rem; }
+.report-heading { margin: 0 0 12px; padding: 0; border: 0; color: var(--fg); font-size: 1.22rem; }
+.field-count { margin-left: .45rem; color: var(--muted); font-size: .875rem; font-weight: 500; }
+.empty-report { margin: 0; padding: 16px 18px; color: var(--muted); grid-column: 1 / -1; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.panel, details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.panel h3 { margin: 0; padding: 14px 18px; color: var(--accent); font-size: 1.03rem; border-bottom: 1px solid var(--line); }
+dl { margin: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; padding: 10px 18px; border-bottom: 1px solid var(--line); font-size: .875rem; }
+.row:last-child { border-bottom: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+dd.missing { color: var(--muted); }
+details { margin-top: 16px; }
+summary { cursor: pointer; padding: 14px 18px; color: var(--accent); font-weight: 670; }
+textarea { display: block; width: calc(100% - 36px); margin: 0 18px 18px; min-height: 18em; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 12px; font: .875rem/1.5 ui-monospace, monospace; }
+.note { color: var(--muted); font-size: .875rem; max-width: 80ch; margin: 18px 0 0; }
+@media (max-width: 700px) {
+  .wrap { width: calc(100% - 28px); }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .row { padding-inline: 14px; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="https://abidecrest.com/"><span aria-hidden="true">A</span> AbideCrest</a></div></header>
+<main class="wrap">
+  <h1>Device &amp; browser diagnostics</h1>
+  <p class="intro">See what your browser reports about this device. The report stays in this tab until you choose to copy or download it.</p>
+  <div class="actions">
+    <button class="primary" id="copy" type="button" disabled>Copy report</button>
+    <button id="download" type="button" disabled>Download JSON</button>
+    <button id="refresh" type="button" disabled>Refresh</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <section aria-labelledby="report-heading">
+    <h2 class="report-heading" id="report-heading">All diagnostic fields <span class="field-count" id="field-count"></span></h2>
+    <div class="grid" id="diagnostics">
+      <p class="panel empty-report" id="empty-report">Live values require JavaScript. If you see this message in a file preview, open the page directly in a browser with JavaScript enabled.</p>
+    </div>
+    <details id="raw-panel" hidden>
+      <summary>View raw JSON</summary>
+      <textarea id="raw" aria-label="Raw JSON report" readonly spellcheck="false"></textarea>
+    </details>
+  </section>
+  <p class="note">The cookie check writes a temporary test cookie and removes it immediately. Existing cookie values are excluded from the report. Some device details are rounded or hidden by browser privacy settings. Public IP lookup would require a network service.</p>
+</main>
+<script>
+"use strict";
+
+const statusMessage = document.querySelector("#status");
+const fieldCount = document.querySelector("#field-count");
+const diagnostics = document.querySelector("#diagnostics");
+const emptyReport = document.querySelector("#empty-report");
+const raw = document.querySelector("#raw");
+const rawPanel = document.querySelector("#raw-panel");
+const copyButton = document.querySelector("#copy");
+const downloadButton = document.querySelector("#download");
+const refreshButton = document.querySelector("#refresh");
+const unavailable = "Unavailable";
+
+function read(probe) {
+  try {
+    const value = probe();
+    if (value == null || value === "" || (typeof value === "number" && !Number.isFinite(value))) {
+      return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function units(value, unit) {
+  return Number.isFinite(value) ? value + " " + unit : null;
+}
+
+function size(width, height) {
+  return typeof width === "number" && typeof height === "number"
+    ? Math.round(width * 100) / 100 + " × " + Math.round(height * 100) / 100 + " CSS px"
+    : null;
+}
+
+function media(query) {
+  return typeof matchMedia === "function" ? matchMedia(query).matches : null;
+}
+
+function brands(entries) {
+  return entries?.filter(entry => !/^not\b/i.test(entry.brand))
+    .map(entry => entry.brand + " " + entry.version).join(", ");
+}
+
+function browserFromAgent(agent = "") {
+  const rules = [
+    ["Edge", /(?:EdgiOS|EdgA|Edg|Edge)\/([\w.]+)/],
+    ["Opera", /(?:OPR|OPiOS)\/([\w.]+)/],
+    ["Samsung Internet", /SamsungBrowser\/([\w.]+)/],
+    ["Firefox", /(?:FxiOS|Firefox)\/([\w.]+)/],
+    ["Chrome", /(?:CriOS|Chrome)\/([\w.]+)/],
+    ["Safari", /Version\/([\w.]+).*Safari/]
+  ];
+  for (const [name, pattern] of rules) {
+    const version = agent.match(pattern)?.[1];
+    if (version) return name + " " + version;
+  }
+  return null;
+}
+
+function osFromAgent(agent = "") {
+  const rules = [
+    ["iPadOS", /iPad.*?OS ([\d_]+)/],
+    ["iOS", /iPhone.*?OS ([\d_]+)/],
+    ["Android", /Android ([\d.]+)/],
+    ["ChromeOS", /CrOS [^ ]+ ([\d.]+)/],
+    ["macOS", /Mac OS X ([\d_.]+)/]
+  ];
+  for (const [name, pattern] of rules) {
+    const version = agent.match(pattern)?.[1];
+    if (version) return name + " " + version.replace(/_/g, ".");
+  }
+  if (/Windows/.test(agent)) return "Windows";
+  if (/Linux/.test(agent)) return "Linux";
+  return null;
+}
+
+function browserPlatform(agent, hints, platformVersion) {
+  if (/Macintosh/.test(agent ?? "") && navigator.maxTouchPoints > 1) {
+    return "Likely iPadOS (desktop user agent)";
+  }
+  if (hints?.platform === "Windows") return "Windows";
+  if (hints?.platform && platformVersion && /[1-9]/.test(platformVersion)) {
+    return hints.platform + " " + platformVersion;
+  }
+  return osFromAgent(agent ?? "") ?? hints?.platform;
+}
+
+function graphicsInfo() {
+  const canvas = document.createElement("canvas");
+  let gl = null;
+  try {
+    gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    if (!gl) return { "WebGL context opens": false };
+    const debug = read(() => gl.getExtension("WEBGL_debug_renderer_info"));
+    return {
+      "WebGL context opens": true,
+      "WebGL version": read(() => gl.getParameter(gl.VERSION)),
+      "GPU vendor (if exposed)": read(() => debug && gl.getParameter(debug.UNMASKED_VENDOR_WEBGL)),
+      "GPU renderer (if exposed)": read(() => debug && gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
+      "Maximum texture dimension": read(() => units(gl.getParameter(gl.MAX_TEXTURE_SIZE), "px"))
+    };
+  } finally {
+    read(() => gl?.getExtension("WEBGL_lose_context")?.loseContext());
+  }
+}
+
+function readAsync(probe) {
+  return new Promise(resolve => {
+    const timeout = setTimeout(() => resolve(null), 1500);
+    Promise.resolve().then(probe).then(resolve, () => resolve(null))
+      .finally(() => clearTimeout(timeout));
+  });
+}
+
+function testFirstPartyCookie() {
+  const name = "abidecrest_cookie_test_" + Math.random().toString(36).slice(2);
+  const attributes = "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+  try {
+    document.cookie = name + "=1; Max-Age=60" + attributes;
+    const stored = document.cookie.split(";").some(cookie => cookie.trim() === name + "=1");
+    return stored ? "Write and read succeeded" : "Test cookie was blocked or could not be read";
+  } catch {
+    return "Cookie access denied in this context";
+  } finally {
+    read(() => { document.cookie = name + "=; Max-Age=0" + attributes; });
+  }
+}
+
+async function cookiePrivacyInfo(nav) {
+  const embedded = window.self !== window.top;
+  const webPage = location.protocol === "https:" || location.protocol === "http:";
+  const queryStorageAccess = read(() => document.hasUnpartitionedCookieAccess ?? document.hasStorageAccess);
+  const storageAccess = embedded && typeof queryStorageAccess === "function"
+    ? await readAsync(() => queryStorageAccess.call(document))
+    : null;
+
+  return {
+    "Cookies enabled (browser signal)": read(() => nav.cookieEnabled),
+    "Page context": !webPage ? "Local file or preview" : embedded ? "Embedded page" : "Top-level page",
+    "First-party cookie test (this site)": !webPage ? "Open the hosted page to run this test"
+      : embedded ? "Open the page directly to run this test" : testFirstPartyCookie(),
+    "Global third-party cookie setting": "Unavailable to webpages",
+    "Third-party cookie access test": "Requires an embed on a separate site",
+    "Storage Access API available": typeof queryStorageAccess === "function",
+    "Unpartitioned cookie access (browser signal)": embedded ? storageAccess : "Applies to embedded pages",
+    "Do Not Track signal": read(() => {
+      const signal = nav.doNotTrack ?? window.doNotTrack;
+      return signal === "1" || signal === "yes" ? true : signal === "0" || signal === "no" ? false : null;
+    }),
+    "Global Privacy Control signal": read(() => nav.globalPrivacyControl)
+  };
+}
+
+async function collectReport() {
+  const nav = navigator;
+  const agent = read(() => nav.userAgent);
+  const hints = read(() => nav.userAgentData);
+  const [extra, privacy] = await Promise.all([
+    hints?.getHighEntropyValues ? readAsync(() => hints.getHighEntropyValues([
+      "architecture", "bitness", "model", "platformVersion", "fullVersionList"
+    ])) : null,
+    cookiePrivacyInfo(nav)
+  ]);
+  const connection = read(() => nav.connection ?? nav.mozConnection ?? nav.webkitConnection);
+  const screen = window.screen;
+  const viewport = window.visualViewport;
+  const timing = read(() => performance.getEntriesByType("navigation")[0]);
+  const checkedAt = new Date();
+
+  return {
+    "Browser & system": {
+      "Browser (reported or inferred)": read(() => brands(extra?.fullVersionList) ||
+        browserFromAgent(agent ?? "") || brands(hints?.brands)),
+      "Operating system (reported or inferred)": read(() => browserPlatform(agent, hints, extra?.platformVersion)),
+      "Browser platform": read(() => hints?.platform || nav.platform),
+      "Mobile client hint": read(() => hints?.mobile),
+      "Device model": read(() => extra?.model),
+      "CPU architecture": read(() => extra?.architecture),
+      "CPU bitness": read(() => units(Number(extra?.bitness || NaN), "bit")),
+      "Logical processors available to browser": read(() => nav.hardwareConcurrency),
+      "Approximate device memory": read(() => units(nav.deviceMemory, "GiB")),
+      "User agent": agent
+    },
+    "Cookies & privacy": privacy,
+    "Display & input": {
+      "Screen size": read(() => size(screen.width, screen.height)),
+      "Available screen area": read(() => size(screen.availWidth, screen.availHeight)),
+      "Layout viewport": read(() => size(innerWidth, innerHeight)),
+      "Visual viewport": read(() => size(viewport?.width, viewport?.height)),
+      "Visual viewport scale": read(() => viewport?.scale),
+      "Device pixel ratio": read(() => devicePixelRatio),
+      "Screen orientation": read(() => screen.orientation.type),
+      "Color depth": read(() => units(screen.colorDepth, "bit")),
+      "Maximum simultaneous touch points": read(() => nav.maxTouchPoints),
+      "Primary pointer": media("(pointer: fine)") ? "Fine" : media("(pointer: coarse)") ? "Coarse" : media("(pointer: none)") ? "None" : null,
+      "Primary input can hover": media("(hover: hover)")
+    },
+    "Language & preferences": {
+      "Browser language": read(() => nav.language),
+      "Preferred languages": read(() => nav.languages.join(", ")),
+      "Time zone": read(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
+      "UTC offset (minutes, east positive)": -checkedAt.getTimezoneOffset(),
+      "Color preference": media("(prefers-color-scheme: dark)") ? "Dark" : media("(prefers-color-scheme: light)") ? "Light" : null,
+      "Reduced motion preferred": media("(prefers-reduced-motion: reduce)"),
+      "Forced colors active": media("(forced-colors: active)")
+    },
+    "Connection & page": {
+      "Online (browser status)": read(() => nav.onLine),
+      "Connection type": read(() => connection?.type),
+      "Estimated connection class": read(() => connection?.effectiveType),
+      "Estimated downlink": read(() => units(connection?.downlink, "Mbps")),
+      "Estimated round-trip latency": read(() => units(connection?.rtt, "ms")),
+      "Data saver enabled": read(() => connection?.saveData),
+      "Page protocol": location.protocol,
+      "Secure context": read(() => window.isSecureContext),
+      "Navigation type": read(() => timing?.type),
+      "Negotiated protocol": read(() => timing?.nextHopProtocol),
+      "Page load duration": read(() => timing?.loadEventEnd > 0 ? units(Math.round(timing.loadEventEnd), "ms") : null)
+    },
+    "Graphics & media": {
+      "WebGL context opens": null,
+      "WebGL version": null,
+      "GPU vendor (if exposed)": null,
+      "GPU renderer (if exposed)": null,
+      "Maximum texture dimension": null,
+      ...read(graphicsInfo),
+      "WebGPU API present": Boolean(read(() => nav.gpu)),
+      "Web Audio API present": Boolean(window.AudioContext || window.webkitAudioContext),
+      "H.264 MP4 playback": read(() => document.createElement("video")
+        .canPlayType('video/mp4; codecs="avc1.42E01E"')) ?? "No support reported",
+      "VP9 WebM playback": read(() => document.createElement("video")
+        .canPlayType('video/webm; codecs="vp9"')) ?? "No support reported",
+      "AAC playback": read(() => document.createElement("audio")
+        .canPlayType('audio/mp4; codecs="mp4a.40.2"')) ?? "No support reported"
+    },
+    "Browser features": {
+      "Local storage API accessible": Boolean(read(() => window.localStorage)),
+      "Session storage API accessible": Boolean(read(() => window.sessionStorage)),
+      "IndexedDB API present": Boolean(read(() => window.indexedDB)),
+      "Service worker API present": Boolean(read(() => nav.serviceWorker)),
+      "Clipboard write API present": Boolean(read(() => nav.clipboard?.writeText)),
+      "WebAssembly API present": typeof WebAssembly === "object",
+      "WebRTC API present": typeof RTCPeerConnection === "function",
+      "Geolocation API present": Boolean(read(() => nav.geolocation)),
+      "Camera and microphone API present": Boolean(read(() => nav.mediaDevices?.getUserMedia)),
+      "PDF viewing supported": read(() => nav.pdfViewerEnabled)
+    },
+    "Snapshot": {
+      "Captured at (UTC)": checkedAt.toISOString()
+    }
+  };
+}
+
+function render(report) {
+  const sections = document.createDocumentFragment();
+  let totalFields = 0;
+  for (const [title, rows] of Object.entries(report)) {
+    const section = document.createElement("section");
+    section.className = "panel";
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    const list = document.createElement("dl");
+    for (const [label, value] of Object.entries(rows)) {
+      totalFields += 1;
+      const row = document.createElement("div");
+      row.className = "row";
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value == null ? unavailable : typeof value === "boolean" ? (value ? "Yes" : "No") : value;
+      if (value == null) description.className = "missing";
+      row.append(term, description);
+      list.append(row);
+    }
+    section.append(heading, list);
+    sections.append(section);
+  }
+  diagnostics.replaceChildren(sections);
+  fieldCount.textContent = "(" + totalFields + ")";
+  raw.value = JSON.stringify(report, null, 2);
+  rawPanel.hidden = false;
+}
+
+async function refresh() {
+  refreshButton.disabled = true;
+  statusMessage.textContent = "Reading browser diagnostics…";
+  emptyReport.textContent = "Reading values from this browser…";
+  try {
+    const report = await collectReport();
+    render(report);
+    copyButton.disabled = false;
+    downloadButton.disabled = false;
+    statusMessage.textContent = "Updated " + new Date(report.Snapshot["Captured at (UTC)"]).toLocaleTimeString();
+  } catch {
+    emptyReport.textContent = "The browser could not build a report. Select Refresh to try again.";
+    statusMessage.textContent = "The report could not be refreshed. Try again.";
+  } finally {
+    refreshButton.disabled = false;
+  }
+}
+
+copyButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(raw.value);
+    statusMessage.textContent = "Report copied.";
+  } catch {
+    rawPanel.open = true;
+    raw.focus();
+    raw.select();
+    statusMessage.textContent = "Automatic copy is unavailable. Copy the selected report manually.";
+  }
+});
+
+downloadButton.addEventListener("click", () => {
+  const blob = new Blob([raw.value], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "abidecrest-device-diagnostics.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  statusMessage.textContent = "JSON download requested.";
+});
+
+refreshButton.addEventListener("click", refresh);
+
+setTimeout(refresh, 0);
+</script>
+</body>
+</html>
