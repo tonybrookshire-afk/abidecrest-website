@@ -1,5 +1,20 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Barnaby’s Blast | Seasonal Arcade Game</title><meta name="description" content="Choose a theme and moving targets, defend the fence, and chase your best score across four difficulty levels."><link rel="canonical" href="https://www.abidecrest.com/games/pumpkin-patrol/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Barnaby’s Blast","genre":"Seasonal Arcade Game","url":"https://www.abidecrest.com/games/pumpkin-patrol/","description":"Choose a theme and moving targets, defend the fence, and chase your best score across four difficulty levels.","gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true}</script><style>
-*{box-sizing:border-box}body{margin:0;background:#101d22;color:#ffefd0;font:16px/1.5 system-ui}main{max-width:760px;margin:auto;padding:16px}a{color:#abdfc5}h1{font: bold clamp(30px,6vw,48px) Georgia;color:#ffca79;margin:12px 0 0}p{margin:6px 0 12px}.arena{position:relative;background:#193747;border:3px solid #947353;border-radius:16px;overflow:hidden}canvas{display:block;width:100%;touch-action:manipulation}button{cursor:pointer;background:#ffd18a;color:#263329;border:0;border-radius:10px;padding:10px 18px;font:700 16px system-ui}button:focus-visible,canvas:focus-visible{outline:3px solid white;outline-offset:-4px}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.guide{display:flex;align-items:center;gap:12px;margin-top:12px}.guide img{width:64px;height:70px;object-fit:contain}.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0f2024dc;padding:18px}.end h2{margin:0;color:#ffd18a}[hidden]{display:none!important}.bar{flex-wrap:wrap}.bar select{font:inherit;padding:6px;border-radius:8px}summary{cursor:pointer;font-weight:700}details{padding:8px 12px;border:1px solid #58766d;border-radius:8px}</style><main><a href="/">← AbideCrest Media</a><h1>Barnaby’s Blast</h1><p>Tap moving targets before they reach the fence. <span id="target-guide"></span></p><details id="appearance"><summary>Theme &amp; target settings</summary><div class="bar"><label>Theme <select id="theme-menu"><option>Christmas</option><option>Thanksgiving</option></select></label><label>2-point target <select id="two-point"></select></label><label>1-point target <select id="one-point"></select></label></div></details><div class="bar"><label>Difficulty <select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Nightmare</option></select></label><strong id="stats"></strong><label><input type="checkbox" id="sound" checked> Sound</label><button id="test-sound" type="button">Test sound</button><span id="audio-note" role="status"></span><button id="pause" disabled>Pause</button></div><div class="arena"><canvas width="540" height="480" tabindex="0" aria-label="Moving target game. Move the aiming ring with arrow keys and fire with Space."></canvas><div id="overlay" class="end"><h2 id="title">Guard the patch</h2><p id="message">You have three fence hearts. How many waves can you hold?</p><button id="action">Start patrol</button></div></div><div class="guide"><img src="/find-the-letter/art/barnaby-presenter.png" alt="Barnaby"><p id="tip">Barnaby says, “Aim for the targets closest to the fence!”</p></div><p>Keyboard: arrow keys to aim, Space to fire.</p><section data-play-stats="blast" style="margin:20px 0 0;padding:16px;border:1px solid currentColor;border-radius:14px"><h2>Your stats on this device</h2><dl style="display:flex;gap:12px 24px;flex-wrap:wrap;margin:10px 0"><div><dt>Page views</dt><dd data-stat="views" style="margin:0;font-weight:bold">0</dd></div><div><dt>Games played</dt><dd data-stat="games" style="margin:0;font-weight:bold">0</dd></div><div><dt>Active play time</dt><dd data-stat="time" style="margin:0;font-weight:bold">0</dd></div><div><dt>Highest wave</dt><dd data-stat="wave" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Easy</dt><dd data-stat="Easy" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Normal</dt><dd data-stat="Normal" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Hard</dt><dd data-stat="Hard" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Nightmare</dt><dd data-stat="Nightmare" style="margin:0;font-weight:bold">0</dd></div></dl><small>Saved in this browser.</small></section></main><script>
+*{box-sizing:border-box}body{margin:0;background:#101d22;color:#ffefd0;font:16px/1.5 system-ui}main{max-width:760px;margin:auto;padding:16px}a{color:#abdfc5}h1{font: bold clamp(30px,6vw,48px) Georgia;color:#ffca79;margin:12px 0 0}p{margin:6px 0 12px}.arena{position:relative;background:#193747;border:3px solid #947353;border-radius:16px;overflow:hidden}canvas{display:block;width:100%;touch-action:manipulation}button{cursor:pointer;background:#ffd18a;color:#263329;border:0;border-radius:10px;padding:10px 18px;font:700 16px system-ui}button:focus-visible,canvas:focus-visible{outline:3px solid white;outline-offset:-4px}.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.guide{display:flex;align-items:center;gap:12px;margin-top:12px}.guide img{width:64px;height:70px;object-fit:contain}.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0f2024dc;padding:18px}.end h2{margin:0;color:#ffd18a}[hidden]{display:none!important}.bar{flex-wrap:wrap}.bar select{font:inherit;padding:6px;border-radius:8px}summary{cursor:pointer;font-weight:700}details{padding:8px 12px;border:1px solid #58766d;border-radius:8px}
+body{background:radial-gradient(ellipse at 50% 0%,#23393a 0,#101d22 600px)}
+.arena{background:#243b57;border-color:#987c58;box-shadow:0 14px 42px #060e17a8}
+.play-controls{justify-content:flex-start;gap:8px 14px}
+.play-controls strong{margin-left:auto;font-variant-numeric:tabular-nums}
+#audio-note:empty{display:none}
+.end{align-content:end;justify-items:center;gap:3px;padding:22px;background:linear-gradient(180deg,transparent 30%,#0d1b25aa 59%,#0d1b25 100%)}
+.end h2{font:bold clamp(22px,5vw,34px) Georgia;text-shadow:0 2px 4px #0d1b25}
+.end p{margin:2px 0 10px}
+@media(max-width:500px){
+  main{padding:12px}
+  .play-controls strong{margin-left:0}
+  .play-controls button{padding:8px 12px}
+  .end{padding:14px 8px}
+}
+</style><main><a href="/">← AbideCrest Media</a><h1>Barnaby’s Blast</h1><p>Tap moving targets before they reach the fence. <span id="target-guide"></span></p><details id="appearance"><summary>Theme &amp; target settings</summary><div class="bar"><label>Theme <select id="theme-menu"><option>Christmas</option><option>Thanksgiving</option></select></label><label>2-point target <select id="two-point"></select></label><label>1-point target <select id="one-point"></select></label></div></details><div class="bar play-controls"><label>Difficulty <select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Nightmare</option></select></label><strong id="stats"></strong><label><input type="checkbox" id="sound" checked> Sound</label><button id="test-sound" type="button">Test sound</button><span id="audio-note" role="status"></span><button id="pause" disabled>Pause</button></div><div class="arena"><canvas width="540" height="480" tabindex="0" aria-label="Moving target game. Move the aiming ring with arrow keys and fire with Space."></canvas><div id="overlay" class="end"><h2 id="title">Guard the patch</h2><p id="message">You have three fence hearts. How many waves can you hold?</p><button id="action">Start patrol</button></div></div><div class="guide"><img src="/find-the-letter/art/barnaby-presenter.png" alt="Barnaby"><p id="tip">Barnaby says, “Aim for the targets closest to the fence!”</p></div><p>Keyboard: arrow keys to aim, Space to fire.</p><section data-play-stats="blast" style="margin:20px 0 0;padding:16px;border:1px solid currentColor;border-radius:14px"><h2>Your stats on this device</h2><dl style="display:flex;gap:12px 24px;flex-wrap:wrap;margin:10px 0"><div><dt>Page views</dt><dd data-stat="views" style="margin:0;font-weight:bold">0</dd></div><div><dt>Games played</dt><dd data-stat="games" style="margin:0;font-weight:bold">0</dd></div><div><dt>Active play time</dt><dd data-stat="time" style="margin:0;font-weight:bold">0</dd></div><div><dt>Highest wave</dt><dd data-stat="wave" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Easy</dt><dd data-stat="Easy" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Normal</dt><dd data-stat="Normal" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Hard</dt><dd data-stat="Hard" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Nightmare</dt><dd data-stat="Nightmare" style="margin:0;font-weight:bold">0</dd></div></dl><small>Saved in this browser.</small></section></main><script>
 const localPlay = (() => {
   const panel = document.querySelector('[data-play-stats]');
   const key = 'abidecrest.play.v1.' + panel.dataset.playStats;
@@ -51,8 +66,8 @@ const objects = new Map([
   ['turkey', ['Turkey', '🦃']], ['pumpkin', ['Pumpkin', '🎃']]
 ]);
 const themes = new Map([
-  ['Christmas', {pair:['elf','cane'], sky:'#467395', ground:'#daeef5', shade:'#99c6d4', decoration:'🎄'}],
-  ['Thanksgiving', {pair:['turkey','pumpkin'], sky:'#a77365', ground:'#c39858', shade:'#775b39', decoration:'🍂'}]
+  ['Christmas', {pair:['elf','cane'], scene:'winter', sky:'#435e83', ground:'#bdd5e6', shade:'#789dbb'}],
+  ['Thanksgiving', {pair:['turkey','pumpkin'], scene:'autumn', sky:'#91746d', ground:'#b6a065', shade:'#6c6542'}]
 ]);
 const themeMenu = byId('theme-menu');
 const objectMenus = [byId('two-point'), byId('one-point')];
@@ -69,7 +84,7 @@ function showChoices() {
   byId('tip').textContent = themeMenu.value === 'Christmas' ? 'Barnaby says, “Aim your snowball blaster at the targets closest to the fence!”' : 'Barnaby says, “Aim for the targets closest to the fence!”';
   objectMenus.forEach((menu, i) => {
     menu.value = pair[i];
-    targetTypes[i].icon = objects.get(pair[i])[1];
+    targetTypes[i].id = pair[i];
   });
   byId('target-guide').textContent = objects.get(pair[0])[0] + ' = 2 points · ' + objects.get(pair[1])[0] + ' = 1 point.';
 }
@@ -92,7 +107,7 @@ objectMenus.forEach((menu, i) => {
   };
 });
 showChoices();
-let mode='ready',targets=[],splats=[],score=0,hearts=3,spawned=0,clock=0,last=0,frame=0,aim={x:270,y:240},keyboard=false;
+let mode='ready',targets=[],splats=[],score=0,hearts=3,spawned=0,clock=0,last=0,frame=0,sceneTime=0,aim={x:270,y:240},keyboard=false;
 const wave=()=>1+Math.floor(spawned/10);
 function stats(){byId('stats').textContent='Wave '+Math.max(1,1+Math.floor((spawned-1)/10))+' · Score '+score+' · Fence '+hearts+'/3';}
 function overlay(title,message,action){byId('title').textContent=title;byId('message').textContent=message;byId('action').textContent=action;byId('overlay').hidden=false;byId('action').focus();}
@@ -131,7 +146,7 @@ const difficulties = {
 };
 const difficulty = byId('difficulty');
 let settings = difficulties.Normal;
-function start(){settings=difficulties[difficulty.value];difficulty.disabled=true;playBlast();if(mode!=='paused'){localPlay.reset();targets=[];splats=[];score=0;hearts=3;spawned=0;clock=0;}localPlay.action();mode='playing';last=0;byId('overlay').hidden=true;byId('pause').disabled=false;canvas.focus();stats();frame=requestAnimationFrame(tick);}
+function start(){settings=difficulties[difficulty.value];difficulty.disabled=true;playBlast();if(mode!=='paused'){localPlay.reset();targets=[];splats=[];score=0;hearts=3;spawned=0;clock=0;sceneTime=0;}localPlay.action();mode='playing';last=0;byId('overlay').hidden=true;byId('pause').disabled=false;canvas.focus();stats();frame=requestAnimationFrame(tick);}
 function drawCandyCane(x, y) {
   ctx.save();
   ctx.translate(x, y);
@@ -154,49 +169,201 @@ function drawCandyCane(x, y) {
   ctx.stroke(cane);
   ctx.restore();
 }
-function winterField() {
-  for (const [height, color] of [[196,'#cee2f1'],[233,'#e8f4fb'],[324,'#f9fdff']]) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0,height);
-    ctx.bezierCurveTo(140,height-38,355,height+37,540,height-8);
-    ctx.lineTo(540,480); ctx.lineTo(0,480); ctx.fill();
-  }
-  ctx.fillStyle = '#f1faff';
-  for(let i=0;i<25;i++){
-    const x=i*23, top=130+13*Math.sin(i*5);
-    ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x+6,top+14);
-    ctx.lineTo(x,top+11); ctx.lineTo(x-6,top+14); ctx.fill();
+const backdrop = {};
+const sprites = {};
+function loadArtwork() {
+  for (const [group, names] of [[backdrop,['winter','autumn']], [sprites,[...objects.keys()]]]) {
+    for (const name of names) {
+      const image = new Image();
+      image.onload = () => {
+        group[name] = image;
+        if (mode !== 'playing') paint();
+      };
+      image.src = 'painted/' + name + '.webp';
+    }
   }
 }
-function snowBlaster() {
-  const lastShot = splats[splats.length-1];
-  const point = lastShot || (keyboard ? aim : {x:270,y:220});
-  ctx.save(); ctx.translate(270,476);
-  ctx.rotate(Math.atan2(point.y-476,point.x-270)+Math.PI/2);
-  ctx.fillStyle='#16716f'; ctx.fillRect(-12,-36,24,40);
-  ctx.fillStyle='#bc364b'; ctx.fillRect(-14,-35,28,9);
-  ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(0,-34,8,Math.PI,0); ctx.fill();
+
+function ellipse(x,y,rx,ry,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,2*Math.PI);
+  ctx.fill();
+}
+
+function drawBackdrop() {
+  const image = backdrop[theme.scene];
+  if (image) {
+    ctx.drawImage(image,0,0,540,480);
+    return;
+  }
+  const sky = ctx.createLinearGradient(0,0,0,480);
+  sky.addColorStop(0,'#192a48');
+  sky.addColorStop(.34,theme.sky);
+  sky.addColorStop(.36,theme.ground);
+  sky.addColorStop(1,theme.shade);
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,540,480);
+}
+
+function drawFence(winter) {
+  // A foreground rail and posts mark the same escape line in every theme.
+  ellipse(270,444,285,14,winter?'#25395245':'#322e1a64');
+  const wood = ctx.createLinearGradient(0,416,0,433);
+  wood.addColorStop(0,'#bb9264');
+  wood.addColorStop(.35,'#926746');
+  wood.addColorStop(1,'#5d3b2c');
+  ctx.fillStyle=wood;
+  ctx.fillRect(0,416,540,17);
+  for (let x=18;x<540;x+=47) {
+    const post = ctx.createLinearGradient(x-6,0,x+7,0);
+    post.addColorStop(0,'#b88c62');
+    post.addColorStop(.55,'#906344');
+    post.addColorStop(1,'#59392c');
+    ctx.fillStyle=post;
+    ctx.fillRect(x-6,408,13,36);
+    ellipse(x+1,424,1.6,1.5,'#493328');
+    if (winter) {
+      ellipse(x,408,9,3.3,'#b2ccdf');
+      ellipse(x-1,406.5,7.8,2.6,'#eef6ff');
+    }
+  }
+  for (let x=0;x<540;x+=47) {
+    ctx.strokeStyle=winter?'#c4dae9':'#6f4931';
+    ctx.lineWidth=winter?3.4:1;
+    ctx.beginPath();
+    ctx.moveTo(x+7,winter?417:429);
+    ctx.quadraticCurveTo(x+23,winter?418:426,x+36,winter?416:428);
+    ctx.stroke();
+  }
+}
+
+function targetPosition(target) {
+  const depth = Math.max(0,Math.min(1,(target.y-140)/265));
+  const step = sceneTime*6 + target.phase;
+  return {
+    x: target.x+Math.sin(step)*2.5,
+    y: target.y-Math.abs(Math.sin(step))*4,
+    scale: .8+depth*.39,
+    tilt: Math.sin(step)*.08
+  };
+}
+
+function drawTarget(target,winter) {
+  const {x,y,scale,tilt} = targetPosition(target);
+  const id = target.type.id;
+  ellipse(x+3,y+23*scale,19*scale,5*scale,winter?'#20345054':'#3c33195c');
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(tilt);
+  ctx.scale(scale,scale);
+  const sprite = sprites[id];
+  if (sprite) {
+    const ratio = 53/Math.max(sprite.width,sprite.height);
+    const width = sprite.width*ratio;
+    const height = sprite.height*ratio;
+    ctx.drawImage(sprite,-width/2,-height/2,width,height);
+  } else if (id === 'cane') {
+    drawCandyCane(0,0);
+  } else {
+    ctx.font='46px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(objects.get(id)[1],0,0);
+  }
   ctx.restore();
 }
-function snowShot(shot){
-  const age=.35-shot.life, travel=Math.min(1,age/.105);
-  const x=270+(shot.x-270)*travel, y=445+(shot.y-445)*travel;
-  ctx.fillStyle='white'; ctx.strokeStyle='#83b5cc'; ctx.lineWidth=2;
-  if(travel<1){
-    ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
-  } else {
-    ctx.globalAlpha=Math.min(1,shot.life*6);
-    for(let i=0;i<8;i++){
-      const angle=i*Math.PI/4, spread=5+(age-.105)*(shot.hit?96:55);
-      ctx.beginPath(); ctx.arc(x+Math.cos(angle)*spread,y+Math.sin(angle)*spread,3,0,Math.PI*2);
-      ctx.fill(); ctx.stroke();
+
+function drawSnowBlaster() {
+  const point = splats.at(-1) || (keyboard ? aim : {x:270,y:220});
+  ctx.save();
+  ctx.translate(270,484);
+  ctx.rotate(Math.atan2(point.y-484,point.x-270)+Math.PI/2);
+  const lacquer = ctx.createLinearGradient(-21,0,23,0);
+  lacquer.addColorStop(0,'#0f4b52');
+  lacquer.addColorStop(.42,'#60baa1');
+  lacquer.addColorStop(1,'#16404c');
+  ctx.fillStyle=lacquer;
+  ctx.beginPath();
+  ctx.roundRect(-18,-43,36,63,[9,9,14,14]);
+  ctx.fill();
+  ellipse(0,-38,20,10,'#a52e4c');
+  ellipse(0,-42,19,9,'#ed7591');
+  ellipse(0,-42,12,5.5,'#24384d');
+  ellipse(-4,-43,6,2,'#405d73');
+  ctx.fillStyle='#d6b46d';
+  ctx.fillRect(-11,-25,22,3);
+  ctx.restore();
+}
+
+function snowShot(shot) {
+  const age=.35-shot.life;
+  const travel=Math.min(1,age/.105);
+  const x=270+(shot.x-270)*travel;
+  const y=442+(shot.y-442)*travel;
+  if (travel<1) {
+    for (let i=3;i>=1;i--) {
+      const previous=Math.max(0,travel-i*.11);
+      ellipse(270+(shot.x-270)*previous,442+(shot.y-442)*previous,6-i,6-i,'#f1fbff65');
     }
-    ctx.globalAlpha=1;
+    const snow=ctx.createRadialGradient(x-3,y-3,0,x,y,8);
+    snow.addColorStop(0,'#fff');
+    snow.addColorStop(.5,'#edf9ff');
+    snow.addColorStop(1,'#729eba');
+    ellipse(x,y,8,8,snow);
+    return;
+  }
+  ctx.globalAlpha=Math.min(1,shot.life*5);
+  for (let i=0;i<11;i++) {
+    const angle=i*2.4;
+    const spread=4+(age-.105)*(shot.hit?102:59)*(1+(i%3)*.15);
+    const radius=(3.6+(i%4))*Math.max(.35,shot.life/.245);
+    ellipse(x+Math.cos(angle)*spread,y+Math.sin(angle)*spread*.68,radius,radius*.78,
+      i%3===0?'#aacfe7':'#f7fcff');
+  }
+  ctx.globalAlpha=1;
+}
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function paint() {
+  const winter = theme.scene === 'winter';
+  drawBackdrop();
+  for (const target of [...targets].sort((a,b)=>a.y-b.y)) drawTarget(target,winter);
+  drawFence(winter);
+  if (winter) drawSnowBlaster();
+  for (const shot of splats) {
+    if (winter) {
+      snowShot(shot);
+    } else {
+      ctx.globalAlpha=Math.min(1,shot.life*4);
+      ctx.strokeStyle=shot.hit?'#ffc258':'#c3dbcd';
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.arc(shot.x,shot.y,5+(.35-shot.life)*46,0,2*Math.PI);
+      ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+  }
+  if (winter && !reducedMotion.matches) {
+    for (let i=0;i<24;i++) {
+      const y=(i*67+sceneTime*(12+i%7*3))%480;
+      const x=(i*83+Math.sin(sceneTime+i)*13+540)%540;
+      const size=i%3===0?2:1;
+      ellipse(x,y,size,size,i%3===0?'#f2fbff89':'#f2fbff53');
+    }
+  }
+  if (keyboard) {
+    ctx.strokeStyle='#162c41';
+    ctx.lineWidth=4;
+    ctx.beginPath();
+    ctx.arc(aim.x,aim.y,18,0,2*Math.PI);
+    ctx.stroke();
+    ctx.strokeStyle='white';
+    ctx.lineWidth=2;
+    ctx.stroke();
   }
 }
-function paint(){const winter=themeMenu.value==='Christmas';let sky=ctx.createLinearGradient(0,0,0,480);sky.addColorStop(0,'#192a48');sky.addColorStop(.38,theme.sky);sky.addColorStop(.39,theme.ground);sky.addColorStop(1,theme.shade);ctx.fillStyle=sky;ctx.fillRect(0,0,540,480);ctx.fillStyle='#ffe3a0';ctx.beginPath();ctx.arc(451,49,23,0,7);ctx.fill();for(let i=0;i<25;i++){let x=i*23,y=172+13*Math.sin(i*5);ctx.fillStyle='#203e40';ctx.beginPath();ctx.moveTo(x-22,190);ctx.lineTo(x,y-42);ctx.lineTo(x+22,190);ctx.fill();}if(winter) winterField();ctx.strokeStyle='#a78964';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,418);ctx.lineTo(540,418);ctx.stroke();for(let x=8;x<540;x+=40)ctx.fillRect(x,405,7,30);if(winter){ctx.fillStyle='white';ctx.fillRect(0,413,540,3);}ctx.font='32px system-ui';ctx.textAlign='center';ctx.fillText(Array(5).fill(theme.decoration).join('      '),270,467);ctx.textBaseline='middle';for(let z of targets){ctx.font='46px system-ui';if(z.type.icon==='cane') drawCandyCane(z.x,z.y); else ctx.fillText(z.type.icon,z.x,z.y);}if(winter) snowBlaster();for(let s of splats){if(winter){snowShot(s);continue;}ctx.globalAlpha=Math.min(1,s.life*4);ctx.fillStyle=s.hit?'#ffc258':'#c3dbcd';ctx.beginPath();ctx.arc(s.x,s.y,5+(0.35-s.life)*46,0,7);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=3;ctx.stroke();}ctx.globalAlpha=1;if(keyboard){ctx.strokeStyle='white';ctx.beginPath();ctx.arc(aim.x,aim.y,18,0,7);ctx.stroke();}ctx.textBaseline='alphabetic';}
-function tick(time){if(mode!=='playing')return;let dt=last?Math.min(.06,(time-last)/1000):0;last=time;clock-=dt;if(clock<=0){const level = Math.min(wave(), settings.maxPaceWave ?? Infinity);
+function tick(time){if(mode!=='playing')return;let dt=last?Math.min(.06,(time-last)/1000):0;last=time;clock-=dt;sceneTime+=dt;if(clock<=0){const level = Math.min(wave(), settings.maxPaceWave ?? Infinity);
   const count = settings.burst || 1;
   const reverse = count > 1 && Math.random() < 0.5;
   const laneWidth = 476 / count;
@@ -205,6 +372,7 @@ function tick(time){if(mode!=='playing')return;let dt=last?Math.min(.06,(time-la
       type: targetTypes[spawned % 2],
       x: 32 + ((reverse ? count - 1 - lane : lane) + Math.random()) * laneWidth,
       y: 140,
+      phase: spawned * 2.4,
       speed: (22 + level * 3 + Math.random() * 8) * settings.speed
     });
     spawned++;
@@ -212,7 +380,25 @@ function tick(time){if(mode!=='playing')return;let dt=last?Math.min(.06,(time-la
   localPlay.update('wave',1+Math.floor((spawned-1)/10),true);
   clock = Math.max(.48, 1.9 - level * .12) * settings.interval;
   stats();}for(let z of targets)z.y+=z.speed*dt;let escaped=targets.filter(z=>z.y>=405).length;if(escaped){targets=targets.filter(z=>z.y<405);hearts=Math.max(0,hearts-escaped);stats();}splats.forEach(s=>s.life-=dt);splats=splats.filter(s=>s.life>0);paint();if(!hearts){mode='over';localPlay.pause();difficulty.disabled=false;byId('pause').disabled=true;overlay('The fence gave way!','Final score: '+score+' points.','Play again');return;}frame=requestAnimationFrame(tick);}
-function fire(x,y){if(mode!=='playing')return;localPlay.action();let index=targets.findLastIndex(z=>Math.hypot(z.x-x,z.y-y)<30);playBlast(index >= 0);if(index>=0){const [hit]=targets.splice(index,1);score+=hit.type.points;localPlay.update(difficulty.value,score,true);stats();}splats.push({x,y,hit:index>=0,life:.35});}
-canvas.onclick=e=>{keyboard=false;let r=canvas.getBoundingClientRect();fire((e.clientX-r.left)*540/r.width,(e.clientY-r.top)*480/r.height);};canvas.onkeydown=e=>{if(mode!=='playing')return;let shifts={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]};if(e.key===' '||shifts[e.key]){e.preventDefault();keyboard=true;if(e.key===' ')fire(aim.x,aim.y);else{aim.x=Math.max(0,Math.min(540,aim.x+shifts[e.key][0]));aim.y=Math.max(0,Math.min(480,aim.y+shifts[e.key][1]));}}};byId('action').onclick=start;byId('pause').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});stats();paint();
+function fire(x,y) {
+  if (mode !== 'playing') return;
+  localPlay.action();
+  let index = -1;
+  for (const [i,target] of targets.entries()) {
+    const position = targetPosition(target);
+    if (Math.hypot(position.x-x,position.y-y) <= Math.max(24,29*position.scale)
+        && (index === -1 || target.y >= targets[index].y)) index = i;
+  }
+  const didHit = index >= 0;
+  playBlast(didHit);
+  if (didHit) {
+    const [hit] = targets.splice(index,1);
+    score += hit.type.points;
+    localPlay.update(difficulty.value,score,true);
+    stats();
+  }
+  splats.push({x,y,hit:didHit,life:.35});
+}
+canvas.onclick=e=>{keyboard=false;let r=canvas.getBoundingClientRect();fire((e.clientX-r.left)*540/r.width,(e.clientY-r.top)*480/r.height);};canvas.onkeydown=e=>{if(mode!=='playing')return;let shifts={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]};if(e.key===' '||shifts[e.key]){e.preventDefault();keyboard=true;if(e.key===' ')fire(aim.x,aim.y);else{aim.x=Math.max(0,Math.min(540,aim.x+shifts[e.key][0]));aim.y=Math.max(0,Math.min(480,aim.y+shifts[e.key][1]));}}};byId('action').onclick=start;byId('pause').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});loadArtwork();stats();paint();
 </script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cf53d17fe27e4d12bf6e0ae3ed3b5f63"}'></script><!-- End Cloudflare Web Analytics -->
 </html>
