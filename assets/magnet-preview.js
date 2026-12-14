@@ -1,11 +1,11 @@
 (() => {
   const demo = document.querySelector('.flash-demo');
-  const audio = demo.querySelector('audio');
+  const play = demo.querySelector('button');
   const canvas = demo.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const {width, height} = canvas;
-  const duration = 2.06;
+  const durationMs = 2060;
   const gateCount = 15;
   const ballY = 158;
   const gap = 190;
@@ -13,8 +13,7 @@
   let frame;
   const center = index => width / 2 + 146 * Math.sin(index * 1.65);
 
-  function draw() {
-    const time = reduced.matches ? 0 : Math.min(1, audio.currentTime / duration);
+  function draw(time) {
     const distance = time * gateCount;
     const passed = Math.floor(distance);
     const fraction = distance - passed;
@@ -63,13 +62,24 @@
     ctx.fillText('GATES  ' + passed + ' / 15', 28, 50);
   }
 
-  function update() {
+  function reset() {
     cancelAnimationFrame(frame);
-    draw();
-    if (!audio.paused && !reduced.matches && audio.currentTime < duration)
-      frame = requestAnimationFrame(update);
+    play.hidden = reduced.matches;
+    play.textContent = 'Play Flash Forward';
+    draw(reduced.matches ? 1 : 0);
   }
-  for (const event of ['play', 'pause', 'seeked', 'ended']) audio.addEventListener(event, update);
-  reduced.addEventListener('change', update);
-  draw();
+
+  play.addEventListener('click', () => {
+    cancelAnimationFrame(frame);
+    const start = performance.now();
+    play.textContent = 'Replay Flash Forward';
+    function animate(now) {
+      const progress = Math.min(1, Math.max(0, (now - start) / durationMs));
+      draw(progress);
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    }
+    animate(start);
+  });
+  reduced.addEventListener('change', reset);
+  reset();
 })();

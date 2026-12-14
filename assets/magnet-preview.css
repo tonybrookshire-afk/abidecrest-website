@@ -31,8 +31,21 @@
 .gems li:nth-child(3) { color: #6ff7ac; }
 .gems li:nth-child(4) { color: #95ebff; }
 .flash-demo { margin: 0; padding: 12px; background: #06121e; border-radius: 18px; align-self: center; }
-.flash-demo canvas, .flash-demo audio { display: block; width: 100%; }
+.flash-demo canvas { display: block; width: 100%; }
 .flash-demo canvas { border-radius: 10px; }
 .flash-demo figcaption { margin: 10px 0; text-align: center; font-size: .92rem; }
 @media (max-width: 760px) { .release-split { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .gems { grid-template-columns: 1fr; } }
+
+.flash-demo button {
+  width: 100%;
+  border: 0;
+  border-radius: 24px;
+  padding: 12px;
+  background: #72ffbe;
+  color: #07121e;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.flash-demo button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
