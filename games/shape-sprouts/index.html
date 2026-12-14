@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f0ff">
+<meta name="description" content="A first shapes and colors game with big choices and spoken prompts.">
+<title>Shape Sprouts | Shapes and Colors Game for Toddlers</title>
+<link rel="canonical" href="https://www.abidecrest.com/games/shape-sprouts/">
+<style>
+  :root {
+    color-scheme: light;
+    font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+    font-synthesis: none;
+    --ink: #282044;
+    --purple: #5f3dab;
+    --paper: #f5f0ff;
+    --muted: #64567c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--paper); }
+  body.expanded { overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid #503197; outline-offset: 5px; }
+  .game {
+    min-height: 100svh;
+    isolation: isolate;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background:
+      radial-gradient(ellipse at 50% 40%, #fff 0%, transparent 63%),
+      linear-gradient(155deg, #fdf7ef 0%, #f6efff 53%, #eee6fc 100%);
+    padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .game:fullscreen, .game.expanded {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+  }
+  .game.expanded { position: fixed; inset: 0; z-index: 2; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: min(100%, 74rem);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 850; font-size: clamp(1rem, 3.6vw, 1.32rem); letter-spacing: -.035em; }
+  .brand-text { display: grid; gap: 1px; }
+  .home-link { width: fit-content; font-size: .875rem; letter-spacing: 0; font-weight: 650; color: var(--purple); }
+  .home-link:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+  .brand-icon {
+    display: grid;
+    place-content: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 13px;
+    background: #e9dcff;
+    color: var(--purple);
+    font-size: 23px;
+  }
+  .screen {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 13px;
+    border: solid 1px #e5d9f5;
+    border-radius: 15px;
+    background: #ffffffcf;
+    font-size: .875rem;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .screen:hover { background: #fff; }
+  main {
+    width: min(100%, 60rem);
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: clamp(18px, 4vh, 44px) 0;
+  }
+  .prompt { margin: 0; text-align: center; font-size: clamp(1.8rem, 5.5vw, 4rem); line-height: 1.07; letter-spacing: -.063em; font-weight: 900; text-wrap: balance; }
+  .target { color: var(--purple); }
+  .listen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--purple);
+    color: #fff;
+    min-height: 48px;
+    padding: 0 19px;
+    margin: 17px 0 0;
+    font-weight: 800;
+    box-shadow: 0 4px 0 #452782;
+  }
+  .listen:hover { background: #503295; }
+  .listen:active { transform: translateY(2px); box-shadow: 0 2px 0 #452782; }
+  .choices { width: min(100%, 52rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 3vw, 25px); margin-top: clamp(23px, 4vh, 36px); }
+  .choice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 126px;
+    height: clamp(126px, 35vh, 330px);
+    padding: 10px;
+    border: 2px solid var(--edge);
+    border-radius: clamp(20px, 4vw, 39px);
+    background: var(--tile);
+    box-shadow: 0 6px 0 var(--edge);
+    transition: transform .17s, box-shadow .17s, border-color .17s;
+  }
+  @media (hover: hover) {
+    .choice:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--edge); }
+  }
+  .choice:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--edge); }
+  .piece {
+    display: block;
+    width: min(73%, clamp(76px, 23vh, 210px));
+    aspect-ratio: 1;
+    background: radial-gradient(circle at 30% 24%, #ffffff35, transparent 54%), var(--paint);
+    filter: drop-shadow(0 5px 0 #25143b24);
+  }
+  .circle { border-radius: 50%; }
+  .square { border-radius: 13%; }
+  .triangle { clip-path: polygon(48% 3%, 52% 3%, 99% 90%, 97% 95%, 3% 95%, 1% 90%); }
+  .star { clip-path: polygon(50% 1%,65% 33%,99% 37%,74% 62%,80% 97%,50% 81%,20% 97%,26% 62%,1% 37%,35% 33%); }
+  .choice[data-state="correct"] { --edge: #4b9c62 !important; }
+  .choice[data-state="correct"] .piece { animation: celebrate .48s ease both; }
+  .choice[data-state="retry"] .piece { animation: wiggle .34s ease both; }
+  .check {
+    display: none;
+    position: absolute;
+    inset: 9px 9px auto auto;
+    color: #fff;
+    background: #227342;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    place-items: center;
+    font-weight: 900;
+  }
+  .choice[data-state="correct"] .check { display: grid; }
+  @keyframes celebrate { 45% { transform: translateY(-7px) rotate(-7deg) scale(1.08); } }
+  @keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  .feedback { min-height: 1.6em; margin: 15px 0 0; text-align: center; color: var(--muted); font-weight: 800; }
+  .feedback.success { color: #227342; }
+  .modes {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 18px;
+    background: #e9dffa;
+    max-width: 100%;
+  }
+  .modes button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 clamp(9px, 3vw, 22px);
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    font-weight: 770;
+    font-size: clamp(.82rem, 3.6vw, 1rem);
+    color: #5b4876;
+  }
+  .modes button[aria-pressed="true"] { background: #fff; color: #492a86; box-shadow: 0 2px 4px #381e610f; }
+  .decoration { position: absolute; z-index: -1; left: 4vw; top: 29%; color: #e1d3f5; font-size: clamp(2rem, 5vw, 4rem); transform: rotate(-14deg); pointer-events: none; }
+  .decoration.right { left: auto; right: 4vw; top: 66%; color: #f2cfd9; transform: rotate(15deg); }
+  @media (max-width: 850px) { .decoration { display: none; } }
+  @media (max-height: 530px) and (orientation: landscape) {
+    .game { padding-block: 9px; }
+    main { padding: 10px 0 1px; }
+    .prompt { font-size: clamp(1.45rem, 6vh, 2.45rem); }
+    .listen { min-height: 38px; margin-top: 8px; }
+    .choices { margin-top: 12px; width: min(100%, 34rem); }
+    .choice { min-height: 80px; }
+    .feedback { margin-top: 9px; }
+    .modes button { min-height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <div class="decoration" aria-hidden="true">✦</div>
+  <div class="decoration right" aria-hidden="true">✧</div>
+  <header class="toolbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><div class="brand-text"><span>Shape Sprouts</span><a class="home-link" href="../../">AbideCrest Media</a></div></div>
+    <button class="screen" id="screen" type="button" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+      <span id="screen-label">Full screen</span>
+    </button>
+  </header>
+  <main>
+    <h1 class="prompt" id="prompt" aria-live="polite" aria-atomic="true">Can you tap the <span class="target" id="target"></span>?</h1>
+    <button class="listen" id="listen" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+      <span id="listen-label">Read it to me</span>
+    </button>
+    <div class="choices" role="group" aria-label="Answer choices">
+      <button class="choice" type="button"><span class="piece" aria-hidden="true"></span><span class="check" aria-hidden="true">✓</span></button>
+      <button class="choice" type="button"><span class="piece" aria-hidden="true"></span><span class="check" aria-hidden="true">✓</span></button>
+    </div>
+    <p class="feedback" id="feedback" role="status"></p>
+  </main>
+  <div class="modes" role="group" aria-label="Practice mode">
+    <button type="button" data-mode="shapes" aria-pressed="false">Shapes</button>
+    <button type="button" data-mode="colors" aria-pressed="false">Colors</button>
+    <button type="button" data-mode="both" aria-pressed="false">Shapes + Colors</button>
+  </div>
+</div>
+<script>
+  const shapes = ['circle', 'square', 'triangle', 'star'];
+  const colors = {
+    blue: ['#2389de', '#eff8ff', '#c5e5fb'],
+    orange: ['#eb7719', '#fff6ea', '#f7d8ac'],
+    green: ['#299c53', '#eef9ef', '#c9e8cf'],
+    purple: ['#9254d1', '#f8f1ff', '#e5d3f6'],
+    red: ['#e54654', '#fff1f2', '#f5cbd0'],
+    yellow: ['#f0ba08', '#fff9df', '#f0e09c']
+  };
+  const colorNames = Object.keys(colors);
+  const cards = [...document.querySelectorAll('.choice')];
+  const modes = [...document.querySelectorAll('[data-mode]')];
+  const target = document.querySelector('#target');
+  const listen = document.querySelector('#listen');
+  const listenLabel = document.querySelector('#listen-label');
+  const feedback = document.querySelector('#feedback');
+  const game = document.querySelector('#game');
+  const screen = document.querySelector('#screen');
+  const screenLabel = document.querySelector('#screen-label');
+  const audio = new Audio();
+  audio.preload = 'auto';
+  let mode;
+  let rightIndex;
+  let lastTarget;
+  let nextTimer;
+  let locked = false;
+  let soundStarted = false;
+
+  function pick(items, except) {
+    const options = items.filter(item => item !== except);
+    return options[Math.floor(Math.random() * options.length)];
+  }
+
+  function showFeedback(message, success = false) {
+    feedback.textContent = message;
+    feedback.classList.toggle('success', success);
+  }
+
+  function sayPrompt() {
+    if (!soundStarted) return;
+    audio.currentTime = 0;
+    const playback = audio.play();
+    playback.catch(error => {
+      if (error.name !== 'AbortError') listenLabel.textContent = 'Tap to hear';
+    });
+  }
+
+  function renderRound(firstRound = false) {
+    clearTimeout(nextTimer);
+    locked = false;
+    showFeedback('');
+    const shape = firstRound && mode === 'shapes' ? 'circle' : pick(shapes, lastTarget?.shape);
+    const color = pick(colorNames, lastTarget?.color);
+    const correct = { shape, color };
+    const other = { shape: pick(shapes, shape), color: pick(colorNames, color) };
+    if (mode === 'shapes') other.color = color;
+    if (mode === 'colors') other.shape = shape;
+    if (mode === 'both') {
+      if (Math.random() < 0.5) other.shape = shape;
+      else other.color = color;
+    }
+
+    lastTarget = correct;
+    rightIndex = Math.floor(Math.random() * cards.length);
+    target.textContent = mode === 'shapes' ? shape : mode === 'colors' ? color + ' one' : color + ' ' + shape;
+    audio.src = './prompts/' + target.textContent.replaceAll(' ', '-') + '.mp3';
+
+    cards.forEach((card, index) => {
+      const option = index === rightIndex ? correct : other;
+      const [paint, tile, edge] = colors[option.color];
+      card.style.setProperty('--paint', paint);
+      card.style.setProperty('--tile', mode === 'shapes' ? '#f6efff' : tile);
+      card.style.setProperty('--edge', mode === 'shapes' ? '#e2d4f5' : edge);
+      card.querySelector('.piece').className = 'piece ' + option.shape;
+      card.setAttribute('aria-label', mode === 'shapes' ? option.shape : mode === 'colors' ? option.color : option.color + ' ' + option.shape);
+      delete card.dataset.state;
+    });
+    sayPrompt();
+  }
+
+  function setMode(nextMode, firstRound = false) {
+    mode = nextMode;
+    lastTarget = null;
+    modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+    renderRound(firstRound);
+  }
+
+  listen.addEventListener('click', () => {
+    soundStarted = true;
+    listenLabel.textContent = 'Hear it again';
+    sayPrompt();
+  });
+
+  cards.forEach((card, index) => {
+    card.addEventListener('click', () => {
+      if (locked) return;
+      cards.forEach(choice => delete choice.dataset.state);
+      if (index === rightIndex) {
+        locked = true;
+        audio.pause();
+        card.dataset.state = 'correct';
+        showFeedback('You found it!', true);
+        nextTimer = setTimeout(renderRound, 1250);
+      } else {
+        card.dataset.state = 'retry';
+        showFeedback('Try again!');
+        if (audio.paused) sayPrompt();
+      }
+    });
+  });
+
+  modes.forEach(button => button.addEventListener('click', () => {
+    if (button.dataset.mode !== mode) setMode(button.dataset.mode);
+  }));
+
+  function updateScreen() {
+    const active = document.fullscreenElement === game || game.classList.contains('expanded');
+    screen.setAttribute('aria-pressed', String(active));
+    screenLabel.textContent = active ? 'Exit full screen' : 'Full screen';
+  }
+
+  function expandPage(expand) {
+    game.classList.toggle('expanded', expand);
+    document.body.classList.toggle('expanded', expand);
+    updateScreen();
+  }
+
+  screen.addEventListener('click', async () => {
+    if (document.fullscreenElement === game) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (game.classList.contains('expanded')) {
+      expandPage(false);
+      return;
+    }
+    try {
+      if (game.requestFullscreen && document.fullscreenEnabled) {
+        await game.requestFullscreen();
+        return;
+      }
+    } catch {
+      // Embedded and mobile browsers may decline native fullscreen.
+    }
+    expandPage(true);
+  });
+
+  document.addEventListener('fullscreenchange', updateScreen);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && game.classList.contains('expanded')) expandPage(false);
+  });
+
+  setMode('shapes', true);
+</script>
+</body>
+</html>
