@@ -1,0 +1,108 @@
+:root {
+  color-scheme: light;
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  color: #243729;
+  background: #fff9ed;
+  --ink: #243729;
+  --muted: #536955;
+  --green: #236247;
+  --mint: #e1f1df;
+  --line: #dbe6d3;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 22% 5%, #fff3d5, transparent 42rem), #f9f7ea;
+}
+[hidden] { display: none !important; }
+a { color: var(--green); }
+button { font: inherit; touch-action: manipulation; cursor: pointer; }
+:focus-visible { outline: 3px solid #235b99; outline-offset: 4px; }
+.shell {
+  width: min(100% - 2rem, 66rem);
+  margin-inline: auto;
+  padding: max(1rem, env(safe-area-inset-top)) 0 max(1.5rem, env(safe-area-inset-bottom));
+}
+.top { display: flex; justify-content: space-between; align-items: center; gap: .7rem; min-height: 44px; }
+.top a { font-weight: 780; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+h1, h2, p { margin: 0; }
+h1, h2 { line-height: 1.05; letter-spacing: -.045em; text-wrap: balance; }
+h1 { font-size: clamp(2.55rem, 7vw, 5rem); font-weight: 900; }
+h2 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 850; }
+p { line-height: 1.5; }
+.intro { padding: clamp(1.6rem, 5vw, 4.25rem) 0 clamp(1.3rem, 4vw, 2.5rem); }
+.intro p { color: var(--muted); font-size: clamp(1.05rem, 2.5vw, 1.3rem); margin-top: .5rem; }
+.cover {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  border: 1px solid var(--line);
+  background: #fffdf6;
+  border-radius: clamp(1.25rem, 4vw, 2.5rem);
+  box-shadow: 0 .5rem 0 #e9e8d6;
+}
+.cover img { display: block; width: 100%; height: 100%; min-height: 18rem; object-fit: cover; }
+.cover-copy { padding: clamp(1.15rem, 5vw, 3.2rem); align-self: center; }
+.cover-copy p { margin-top: .65rem; color: var(--muted); }
+.play, .small {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  min-height: 46px;
+  padding: .65rem 1rem;
+  border-radius: 15px;
+  border: 1px solid transparent;
+  font-weight: 820;
+  text-align: center;
+  text-decoration: none;
+}
+.play { color: #fff; background: var(--green); box-shadow: 0 4px 0 #174632; }
+.play:hover { background: #1c543c; }
+.cover .play { margin: 1rem 0 .25rem; }
+.small { color: var(--green); background: #fffdf6; border-color: var(--line); }
+.small:hover { background: var(--mint); }
+.reference { font-size: .94rem; color: var(--muted); }
+.cover .reference { margin-top: .95rem; }
+.game-shell { width: min(100% - 2rem, 59rem); }
+.game-title { font-size: clamp(2.1rem, 6vw, 3.8rem); margin: clamp(.85rem, 3vw, 1.7rem) 0 .8rem; }
+.scene {
+  overflow: hidden;
+  position: relative;
+  min-height: clamp(15rem, 43svh, 23rem);
+  display: grid;
+  align-content: center;
+  padding: clamp(.85rem, 4vw, 2rem);
+  border: 1px solid #bdd5ab;
+  border-radius: clamp(1.15rem, 4vw, 2rem);
+  background:
+    radial-gradient(circle at 86% 17%, #ffdb74 0 1.5rem, transparent 1.55rem),
+    radial-gradient(ellipse at 12% 112%, #b3d094 0 42%, transparent 42.4%),
+    radial-gradient(ellipse at 90% 122%, #a1c28a 0 49%, transparent 49.4%),
+    linear-gradient(#d6eef5 0 58%, #bedca6 58%);
+}
+.scene.image-scene { padding: 0; }
+.scene-image { display: block; width: 100%; height: clamp(15rem, 45svh, 26rem); object-fit: cover; object-position: center 42%; }
+.spots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.45rem, 2.5vw, 1.25rem); }
+.spot, .sheep {
+  border: 2px solid #fffdf4;
+  color: #233c2b;
+  border-radius: 1.25rem;
+  background: #fffdf4eb;
+  box-shadow: 0 4px 0 #52764c48;
+  font-weight: 830;
+}
+.spot { display: grid; gap: .3rem; place-content: center; min-height: clamp(7rem, 24svh, 12rem); }
+.spot[aria-disabled="true"] { background: #ecf0df; color: #47624d; box-shadow: none; cursor: default; }
+.spot:not([aria-disabled="true"]):hover, .sheep:hover { background: #fff; }
+.picture { font-size: clamp(2.5rem, 10vw, 6rem); line-height: 1; }
+.sheep { justify-self: center; min-width: min(100%, 13rem); min-height: 8rem; padding: 1rem; display: grid; place-items: center; gap: .5rem; }
+.story-message { margin: 1rem 0 .7rem; max-width: 43rem; font-size: clamp(1.05rem, 3.55vw, 1.6rem); line-height: 1.32; font-weight: 760; }
+.controls { display: flex; flex-wrap: wrap; gap: .55rem; }
+.game-shell .reference { margin-top: .95rem; }
+@media (max-width: 650px) {
+  .cover { grid-template-columns: 1fr; }
+  .cover img { height: auto; min-height: 0; aspect-ratio: 1.6; }
+  .top .small { font-size: .85rem; padding-inline: .7rem; }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Help the shepherd find his little sheep in this narrated, interactive Bible story for preschoolers.">
+  <title>The Little Lost Sheep | Stories Jesus Told</title>
+  <link rel="canonical" href="https://www.abidecrest.com/stories/little-lost-sheep/">
+  <link rel="stylesheet" href="../story.css">
+  <script src="story.js" defer></script>
+</head>
+<body>
+  <div class="shell game-shell">
+    <header class="top"><a href="../">Back to Stories</a></header>
+    <main>
+      <h1 class="game-title">The Little Lost Sheep</h1>
+      <div class="scene" id="scene">
+        <div class="spots" id="spots" role="group" aria-label="Places to look" hidden>
+          <button class="spot" type="button" data-spot="bush"><span class="picture" aria-hidden="true">🌿</span><span>Bush</span></button>
+          <button class="spot" type="button" data-spot="rock"><span class="picture" aria-hidden="true">🪨</span><span>Rock</span></button>
+          <button class="spot" type="button" data-spot="tree"><span class="picture" aria-hidden="true">🌳</span><span>Tree</span></button>
+        </div>
+        <button class="sheep" id="sheep" type="button" hidden><span class="picture" aria-hidden="true">🐑</span><span>Bring the sheep home</span></button>
+        <img class="scene-image" id="reunion" src="shepherd-and-lamb.webp" alt="The shepherd hugs his little sheep" width="1200" height="800" hidden>
+        <button class="sheep" id="start" type="button"><span class="picture" aria-hidden="true">🐑</span><span>Start story</span></button>
+      </div>
+      <p class="story-message" id="message" role="status" aria-atomic="true">Can you help find the little lost sheep?</p>
+      <div class="controls">
+        <button class="small" id="repeat" type="button" hidden>Hear it again</button>
+        <button class="play" id="restart" type="button" hidden>Play again</button>
+      </div>
+      <p class="reference">Read together · Luke 15:3–7</p>
+      <noscript><p>Turn on JavaScript to play the story.</p></noscript>
+    </main>
+  </div>
+</body>
+</html>
