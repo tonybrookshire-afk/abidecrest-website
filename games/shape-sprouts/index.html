@@ -288,7 +288,8 @@
     lastTarget = correct;
     rightIndex = Math.floor(Math.random() * cards.length);
     target.textContent = mode === 'shapes' ? shape : mode === 'colors' ? color + ' one' : color + ' ' + shape;
-    audio.src = './prompts/' + target.textContent.replaceAll(' ', '-') + '.mp3';
+    // Refresh the prompt in browsers that cached the original voice.
+    audio.src = './prompts/' + target.textContent.replaceAll(' ', '-') + '.mp3?v=2';
 
     cards.forEach((card, index) => {
       const option = index === rightIndex ? correct : other;
