@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "gateMilestones": [5, 10, 15, 25, 40, 50, 65, 80, 100],
+  "dailyNormalGates": [10, 12, 15, 12, 18, 15, 20],
+  "weeklyExpertEmeralds": [10, 12, 15, 12]
+}
