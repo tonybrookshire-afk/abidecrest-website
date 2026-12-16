@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /magnet-drop/*.json
 
 Sitemap: https://www.abidecrest.com/sitemap.xml
