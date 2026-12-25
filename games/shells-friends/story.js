@@ -64,9 +64,8 @@ const hopPads = [
 const berrySpots = [
   { place: 'left', x: 20 }, { place: 'middle', x: 50 }, { place: 'right', x: 78 }
 ];
-// Frog.ogg by egomassive, adapted from a Craig Smith recording (CC0).
-// https://freesound.org/people/egomassive/sounds/536759/
-const croak = new Audio('frog-call.mp3');
+// Two calls trimmed from the supplied Dragon Studio frog sound effect.
+const croak = new Audio('frog-double-ribbit.mp3');
 croak.preload = 'auto';
 croak.volume = .65;
 let audioContext;
