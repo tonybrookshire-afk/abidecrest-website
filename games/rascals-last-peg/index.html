@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rascal’s Last Peg | Peg Solitaire Game</title><meta name="description" content="Jump wooden pegs across six puzzle boards and try to leave just one peg."><link rel="canonical" href="https://www.abidecrest.com/games/rascals-last-peg/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Rascal’s Last Peg","genre":"Peg Solitaire Game","url":"https://www.abidecrest.com/games/rascals-last-peg/","description":"Jump wooden pegs across six puzzle boards and try to leave just one peg.","gamePlatform":"Web browser","applicationCategory":"Game","isAccessibleForFree":true}</script>
-  <link rel="stylesheet" href="painted-board.css">
+  <link rel="stylesheet" href="painted-board.css?v=tabletop">
 </head>
 <body>
 <main>
@@ -18,7 +18,7 @@
       <details class="rules">
         <summary>How to play</summary>
         <p>Choose a peg, then jump it over a neighboring peg into a glowing hole. The jumped peg disappears. Try to leave just one peg.</p>
-        <p>A hint highlights one legal jump. You start with three hints and earn another every five new jumps. Undoing and replaying a jump does not earn credit.</p>
+        <p>You have five seconds to undo your last jump. A hint shows one legal jump. Earn another hint every five new jumps.</p>
       </details>
     </aside>
     <section class="panel game" aria-label="Play peg solitaire">
@@ -29,19 +29,26 @@
         <div class="stat">Best left<b id="best">—</b></div>
       </div>
       <div class="scene-controls">
-        <label for="scene">Board background</label>
+        <label for="peg-style">Pegs</label>
+        <select id="peg-style">
+          <option value="tees">Golf tees</option>
+          <option value="sticks">Woodland sticks</option>
+          <option value="glass">Glass tubes</option>
+        </select>
+        <label for="scene">Scenery</label>
         <select id="scene">
           <option value="creek">Sunny Creek</option>
           <option value="meadow">Wildflower Meadow</option>
           <option value="grove">Autumn Grove</option>
         </select>
+        <label class="sound-toggle"><input id="peg-sound" type="checkbox" checked> Sound</label>
       </div>
       <div class="scene" id="scenery" data-scene="creek">
         <div class="board" id="board" role="group" aria-label="Peg solitaire board"></div>
       </div>
       <p class="message" id="msg" role="status"></p>
       <div class="actions">
-        <button id="undo" type="button">↶ Undo</button>
+        <button id="undo" type="button" disabled><span>Undo</span><span id="undo-seconds" aria-hidden="true"></span></button>
         <button id="hint" type="button" aria-describedby="hint-progress">Hint <span id="hint-count"></span></button>
         <button id="restart" type="button">⟳ Restart</button>
         <button id="new" type="button">New opening</button>
@@ -98,7 +105,7 @@ const localPlay = (() => {
 })();
 
 </script>
-<script src="peg-game.js"></script>
+<script src="peg-game.js?v=tabletop"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cf53d17fe27e4d12bf6e0ae3ed3b5f63"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
