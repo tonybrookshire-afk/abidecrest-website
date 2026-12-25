@@ -116,6 +116,20 @@ h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.85rem); line-height: 1.1; }
   filter: drop-shadow(0 3px 1px #2a382c77);
 }
 .pond-frog.hopping { animation: land-on-pad .42s ease-out both; }
+.rascal-perch, .target[data-art="rascal-log"] {
+  position: absolute;
+  left: 77%;
+  bottom: max(54px, 19%);
+  width: clamp(86px, min(34cqw, 57cqh), 235px);
+  transform: translateX(-50%);
+  aspect-ratio: 460 / 224;
+}
+.rascal-perch img { position: absolute; width: 100%; height: auto; }
+.rascal-perch .log { left: 0; bottom: 0; }
+.rascal-perch .peek-paw { left: 53%; bottom: 46%; width: 28%; }
+.rascal-perch .rascal { left: 11%; bottom: 35%; width: 78%; }
+.target[data-art="rascal-log"] { min-height: 44px; padding: 0; }
+.target[data-art="rascal-log"] .target-label { position: absolute; top: 100%; }
 @keyframes land-on-pad {
   from { translate: var(--hop-x) var(--hop-y); }
   48% { translate: calc(var(--hop-x) * .5) calc(var(--hop-y) * .5 - 13cqh); }

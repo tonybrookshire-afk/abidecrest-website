@@ -116,12 +116,12 @@ function showHint() {
   hintReset = setTimeout(() => cue.classList.remove('guided'), 2200);
 }
 
-function frame({ message, label, action, art, symbol, place = 'center', style = '', y, pad, draw, welcome = false, controlsBelow = false }) {
+function frame({ message, label, action, art, symbol, place = 'center', style = '', y, pad, draw, welcome = false, controlsBelow = false, keepPictures = false }) {
   const moveFocus = document.activeElement === target || document.activeElement === hopAction;
   const showHopAction = Boolean(pad || controlsBelow);
   clearTimeout(hintTimer);
   clearTimeout(hintReset);
-  pictures.replaceChildren();
+  if (!keepPictures) pictures.replaceChildren();
   targetArt.replaceChildren();
   target.classList.remove('guided');
   hopAction.classList.remove('guided');
@@ -238,25 +238,38 @@ function finishHops() {
 
 function findRascal() {
   frame({
-    message: 'Three hops! Who’s behind the log?', label: 'Tap the log', art: 'log.webp', place: 'right',
+    message: 'Three hops! Who’s behind the log?', label: 'Tap the log', style: 'rascal-log',
     action: () => {
       soundEffect('pop');
       frame({
-        message: 'Peekaboo, Rascal! Let’s invite Barnaby.', label: 'Visit Barnaby', action: openLunch,
+        message: 'Peekaboo, Rascal! Let’s invite Barnaby.', label: 'Visit Barnaby', action: openLunch, controlsBelow: true,
+        keepPictures: true,
         draw: () => {
-          figure('shell-look.webp', 22, 7, 43, 75);
-          figure('rascal.webp', 72, 13, 45, 69, 'bob');
-          figure('frog.webp', 45, 18, 16, 28);
+          scene.setAttribute('data-hopping', '');
+          const perch = pictures.querySelector('.rascal-perch');
+          perch.querySelector('.peek-paw').remove();
+          const rascal = image('rascal.webp');
+          rascal.className = 'rascal';
+          perch.append(rascal);
         }
       });
     },
-    draw: () => {
-      figure('shell-look.webp', 17, 4, 36, 65);
-      scene.setAttribute('data-hopping', '');
-      drawLilyPad({ x: 46, y: 36 }, null, true);
-      figure('rascal.webp', 80, 20, 24, 23);
-    }
+    draw: drawRascalScene
   });
+}
+
+function drawRascalScene() {
+  scene.setAttribute('data-hopping', '');
+  figure('shell-look.webp', 17, 4, 36, 65);
+  drawLilyPad({ x: 46, y: 36 }, null, true);
+  const perch = document.createElement('div');
+  perch.className = 'rascal-perch';
+  const log = image('log.webp');
+  log.className = 'log';
+  const paw = image('paw.webp');
+  paw.className = 'peek-paw';
+  perch.append(paw, log);
+  pictures.append(perch);
 }
 
 function openLunch() {
