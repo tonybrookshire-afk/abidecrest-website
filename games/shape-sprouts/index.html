@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d7f2fb">
-<meta name="description" content="A first shapes and colors game with big choices and spoken prompts.">
-<title>Shape Sprouts | Shapes and Colors Game for Toddlers</title>
+<meta name="description" content="Play a free shapes and colors game for ages 1–4. Listen, tap a match, fill four train cars, and deliver the shapes to Shell.">
+<title>Shape Sprouts | Free Shapes and Colors Game for Toddlers</title>
+<meta property="og:title" content="Shape Sprouts | Free Shapes and Colors Game for Toddlers">
+<meta property="og:description" content="Listen, tap a shape or color, and drive a train to Shell’s duck pond. A free browser game for ages 1–4.">
+<meta property="og:image" content="https://www.abidecrest.com/games/shape-sprouts/train-at-the-duck-pond.webp">
+<meta property="og:image:alt" content="Shell greets a four-car shape train at the duck pond.">
 <link rel="canonical" href="https://www.abidecrest.com/games/shape-sprouts/">
 <style>
   :root {
@@ -41,6 +45,7 @@
     overflow: auto;
   }
   .game.expanded { position: fixed; inset: 0; z-index: 2; }
+  .game:fullscreen .home-link, .game.expanded .home-link { visibility: hidden; }
   .toolbar {
     display: flex;
     align-items: center;
@@ -50,6 +55,7 @@
   }
   .brand { display: flex; align-items: center; gap: 9px; font-weight: 850; font-size: clamp(1rem, 3.6vw, 1.32rem); letter-spacing: -.035em; }
   .brand-text { display: grid; gap: 1px; }
+  .brand-text h1 { margin: 0; font: inherit; }
   .home-link { width: fit-content; font-size: .875rem; letter-spacing: 0; font-weight: 650; color: var(--purple); }
   .home-link:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
   .brand-icon {
@@ -77,7 +83,7 @@
     white-space: nowrap;
   }
   .screen:hover { background: #fff; }
-  main {
+  .play-area {
     width: min(100%, 60rem);
     flex: 1 0 auto;
     display: flex;
@@ -105,6 +111,8 @@
   }
   .listen:hover { background: #503295; }
   .listen:active { transform: translateY(2px); box-shadow: 0 2px 0 #452782; }
+  .listen.start { min-height: 76px; padding-inline: 28px; font-size: 1.35rem; }
+  .listen.start svg { width: 32px; height: 32px; }
   .choices { width: min(100%, 52rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 3vw, 25px); margin-top: clamp(16px, 2.8vh, 26px); }
   .choice {
     position: relative;
@@ -240,7 +248,6 @@
   .train.ready:hover { background: #fffd; }
   .train:focus-visible { outline-offset: -3px; }
   .train.departing { animation: depart 2.6s ease-in both; }
-  .train.departed { visibility: hidden; }
   @keyframes depart { to { transform: translateX(max(55vw, 52rem)); } }
   .car {
     display: grid;
@@ -340,6 +347,9 @@
     background: #7dcdbe url("../shells-friends/pond.webp") center 58% / cover;
     box-shadow: 0 5px 0 #57987a45;
   }
+  .pond-scene.garden { background-image: url("../shells-friends/garden.webp"); }
+  .garden-plant { position: absolute; right: 12%; bottom: 3%; width: clamp(42px, 15%, 112px); }
+  .pond-scene.delivered .garden-plant { animation: shell-cheer .6s ease; }
   .pond-shell {
     position: absolute;
     left: 3%;
@@ -441,14 +451,25 @@
   .train.unloading .piece { animation: unload-cargo .48s ease-in both; }
   @keyframes unload-cargo { to { transform: translateY(-1.15em) scale(.65); opacity: 0; } }
   .stage-action { margin: 14px 0 5px; min-height: 52px; font-size: 1.15rem; }
+  .route-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
+  .route-actions .alternate { background: #fff; color: var(--purple); box-shadow: 0 4px 0 #c5adc9; }
+  .parent-guide { background: #f7f5fe; padding: clamp(24px, 5vw, 56px) max(16px, calc((100% - 58rem) / 2)); }
+  .parent-content { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 24px; }
+  .parent-guide h2 { margin: 0 0 10px; line-height: 1.15; }
+  .parent-guide p { margin: 0 0 12px; line-height: 1.55; }
+  .parent-guide a { color: var(--purple); font-weight: 750; }
+  .parent-guide img { display: block; width: 100%; height: auto; border-radius: 18px; }
   .modes { background: #f0f8e2; }
+  @media (max-width: 640px) {
+    .parent-content { grid-template-columns: 1fr; gap: 16px; }
+  }
   @media (max-width: 420px) {
     .feedback { margin-top: 10px; }
     .modes button { padding-inline: 9px; }
   }
   @media (max-height: 530px) and (orientation: landscape) {
     .game { padding-block: 8px; }
-    main { padding: 6px 0 1px; }
+    .play-area { padding: 6px 0 1px; }
     .prompt { font-size: clamp(1.45rem, 6vh, 2.45rem); }
     .listen { min-height: 44px; margin-top: 6px; }
     .choices { margin-top: 9px; width: min(100%, 34rem); }
@@ -467,22 +488,23 @@
 </style>
 </head>
 <body>
+<main>
 <div class="game" id="game">
   <div class="hills" aria-hidden="true"></div>
   <header class="toolbar">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><div class="brand-text"><span>Shape Sprouts</span><a class="home-link" href="../../">AbideCrest Media</a></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><div class="brand-text"><h1>Shape Sprouts</h1><a class="home-link" href="#for-grown-ups">For grown-ups</a></div></div>
     <button class="screen" id="screen" type="button" aria-pressed="false">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
       <span id="screen-label">Full screen</span>
     </button>
   </header>
-  <main>
-    <h1 class="prompt" id="prompt" aria-live="polite" aria-atomic="true">Tap the <span class="target">circle</span></h1>
-    <button class="listen" id="listen" type="button">
+  <div class="play-area">
+    <p class="prompt" id="prompt" aria-live="polite" aria-atomic="true">Let’s fill the train!</p>
+    <button class="listen start" id="listen" type="button">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
-      <span id="listen-label">Hear the prompt</span>
+      <span id="listen-label">Tap to listen</span>
     </button>
-    <div class="choices" role="group" aria-label="Answer choices">
+    <div class="choices" role="group" aria-label="Answer choices" hidden>
       <button class="choice" type="button"><span class="piece" aria-hidden="true"></span><span class="check" aria-hidden="true">✓</span></button>
       <button class="choice" type="button"><span class="piece" aria-hidden="true"></span><span class="check" aria-hidden="true">✓</span></button>
     </div>
@@ -490,13 +512,15 @@
     <section class="stage" aria-label="Shape train">
       <div id="duck-pond" class="pond-scene" hidden>
         <img id="pond-shell" class="pond-shell" src="../shells-friends/shell-point.webp" alt="Shell the turtle pointing toward the duck pond">
-        <div class="duck-friend" role="img" aria-label="Duckling">
+        <div id="duck" class="duck-friend" role="img" aria-label="Duckling">
           <span class="duck-float"></span><span class="duck-body"></span><span class="duck-head"></span><span class="duck-beak"></span><span class="duck-wing"></span>
         </div>
+        <img id="garden-plant" class="garden-plant" src="../shells-friends/plant-2.webp" alt="" hidden loading="lazy">
         <div class="pond-cargo" id="pond-cargo" aria-hidden="true" hidden></div>
       </div>
       <div class="track">
-        <button id="train" class="train" type="button" disabled aria-label="Shape train, 0 of 3 pieces">
+        <button id="train" class="train" type="button" disabled aria-label="Shape train, 0 of 4 cars filled">
+          <span class="car empty" aria-hidden="true" hidden><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
@@ -510,15 +534,31 @@
       <audio id="whistle" preload="auto" src="./prompts/train-whistle.mp3"></audio>
       <button class="listen stage-action" id="drive" type="button" hidden>Go, train!</button>
       <button class="listen stage-action" id="unload" type="button" hidden>Unload the Train</button>
-      <button class="listen stage-action" id="replay" type="button" hidden>Play Again</button>
+      <div class="route-actions" id="route-actions" hidden>
+        <button class="listen stage-action" id="replay" type="button">Play again</button>
+        <button class="listen stage-action alternate" id="alternate" type="button">Visit the garden</button>
+      </div>
     </section>
-  </main>
-  <div class="modes" role="group" aria-label="Practice mode">
+    <noscript><p>Enable JavaScript to play Shape Sprouts.</p></noscript>
+  </div>
+  <div class="modes" id="modes" role="group" aria-label="Practice mode" hidden>
     <button type="button" data-mode="shapes" aria-pressed="false">Shapes</button>
     <button type="button" data-mode="colors" aria-pressed="false">Colors</button>
     <button type="button" data-mode="both" aria-pressed="false">Shapes + Colors</button>
   </div>
 </div>
+<section class="parent-guide" id="for-grown-ups" aria-labelledby="guide-title">
+  <div class="parent-content">
+    <div>
+      <h2 id="guide-title">A free shapes and colors game for toddlers</h2>
+      <p><strong>Suggested ages 1–4.</strong> Children listen to spoken directions, tap one of two big choices, and fill four train cars. Then they drive the train to Shell and unload their shapes. No reading required and no time limit.</p>
+      <p>Start with Shapes, try Colors, or practice both together. Choose the duck pond or garden for the next delivery.</p>
+      <a href="../#early-learning">Browse more early learning games</a>
+    </div>
+    <img src="train-at-the-duck-pond.webp" alt="Shell greets a four-car train full of colorful shapes beside the duck pond." width="832" height="361" loading="lazy" decoding="async">
+  </div>
+</section>
+</main>
 <script>
   const shapes = ['circle', 'square', 'triangle', 'star'];
   const colors = {
@@ -542,7 +582,12 @@
   const whistle = document.querySelector('#whistle');
   const drive = document.querySelector('#drive');
   const replay = document.querySelector('#replay');
+  const alternate = document.querySelector('#alternate');
+  const routeActions = document.querySelector('#route-actions');
+  const modeControls = document.querySelector('#modes');
   const pond = document.querySelector('#duck-pond');
+  const duck = document.querySelector('#duck');
+  const gardenPlant = document.querySelector('#garden-plant');
   const pondShell = document.querySelector('#pond-shell');
   const pondCargo = document.querySelector('#pond-cargo');
   const unload = document.querySelector('#unload');
@@ -556,10 +601,14 @@
   audio.preload = 'auto';
 
   const modeOrder = ['shapes', 'colors', 'both'];
-  const pondCarGoal = 4;
+  const stops = {
+    pond: { name: 'The Duck Pond', next: 'Visit the garden' },
+    garden: { name: 'Shell’s Garden', next: 'Visit the duck pond' }
+  };
+  let stop = 'pond';
   let mode;
   let manualMode = false;
-  let phase;
+  let phase = 'intro';
   let rightIndex;
   let lastTarget;
   let nextTimer;
@@ -581,10 +630,9 @@
   function sayPrompt() {
     if (phase !== 'choosing') return;
     const clip = audio.src;
+    listenLabel.textContent = 'Hear it again';
     audio.currentTime = 0;
-    audio.play().then(() => {
-      if (audio.src === clip) listenLabel.textContent = 'Hear it again';
-    }).catch(error => {
+    audio.play().catch(error => {
       if (audio.src === clip && error.name !== 'AbortError') listenLabel.textContent = 'Hear the prompt';
     });
   }
@@ -653,24 +701,30 @@
     train.disabled = true;
     // Account for the engine, gaps, and button padding when fitting the train to its track.
     train.style.setProperty('--train-width', 6.5 + wagons.length * 4.5);
-    train.setAttribute('aria-label', 'Shape train, 0 of ' + wagons.length + ' pieces');
+    train.setAttribute('aria-label', 'Shape train, 0 of ' + wagons.length + ' cars filled');
     wagons.forEach(wagon => {
       wagon.classList.add('empty');
       wagon.classList.remove('arriving');
       wagon.querySelector('.piece').hidden = true;
     });
-    replay.hidden = true;
+    wagons.at(-1).hidden = true;
+    routeActions.hidden = true;
     drive.hidden = true;
     unload.hidden = true;
     pond.hidden = true;
     pond.classList.remove('delivered');
+    pond.classList.toggle('garden', stop === 'garden');
+    duck.hidden = stop === 'garden';
+    gardenPlant.hidden = stop !== 'garden';
     pondCargo.hidden = true;
     pondCargo.replaceChildren();
     pondShell.src = shellPoint;
-    pondShell.alt = 'Shell the turtle pointing toward the duck pond';
+    pondShell.alt = 'Shell the turtle waiting for the train';
     pondShell.classList.remove('thanks');
     choices.hidden = false;
     listen.hidden = false;
+    listen.classList.remove('start');
+    modeControls.hidden = false;
     modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
     renderTurn(firstTurn);
   }
@@ -686,7 +740,8 @@
     wagon.classList.remove('empty');
     wagon.classList.add('arriving');
     pieces++;
-    train.setAttribute('aria-label', 'Shape train, ' + pieces + ' of ' + wagons.length + ' pieces');
+    if (pieces === wagons.length - 1) wagons.at(-1).hidden = false;
+    train.setAttribute('aria-label', 'Shape train, ' + pieces + ' of ' + wagons.length + ' cars filled');
   }
 
   function showDeparture() {
@@ -716,20 +771,13 @@
     whistle.play().catch(() => {
       // The visual departure works even if the browser blocks audio playback.
     });
-    nextTimer = setTimeout(() => {
-      if (pieces >= pondCarGoal) {
-        arriveAtPond(moveFocus);
-      } else {
-        train.classList.add('departed');
-        finishRound('Your train is on its way!', moveFocus);
-      }
-    }, reduceMotion.matches ? 450 : 2850);
+    nextTimer = setTimeout(() => arriveAtStop(moveFocus), reduceMotion.matches ? 450 : 2850);
   }
 
-  function arriveAtPond(moveFocus) {
+  function arriveAtStop(moveFocus) {
     phase = 'arriving';
     pond.hidden = false;
-    prompt.textContent = 'The Duck Pond';
+    prompt.textContent = stops[stop].name;
     train.classList.replace('departing', 'pond-arrival');
     nextTimer = setTimeout(() => {
       phase = 'at-pond';
@@ -767,33 +815,34 @@
       pondShell.classList.add('thanks');
       train.classList.remove('unloading');
       train.setAttribute('aria-label', 'Unloaded shape train');
-      finishRound('Shell says, “Thank you!”', moveFocus);
+      phase = 'done';
+      prompt.textContent = 'Shell says, “Thank you!”';
+      alternate.textContent = stops[stop].next;
+      routeActions.hidden = false;
+      if (moveFocus) replay.focus({ preventScroll: true });
     }, reduceMotion.matches ? 0 : 490);
   }
 
-  function finishRound(message, moveFocus) {
-    phase = 'done';
-    prompt.textContent = message;
-    replay.hidden = false;
-    if (moveFocus) replay.focus({ preventScroll: true });
-  }
-
-  listen.addEventListener('click', sayPrompt);
+  listen.addEventListener('click', () => {
+    if (phase === 'intro') startRound('shapes', true);
+    else sayPrompt();
+  });
   train.addEventListener('click', () => {
     if (phase === 'at-pond') unloadTrain();
     else sendTrain();
   });
   drive.addEventListener('click', sendTrain);
   unload.addEventListener('click', unloadTrain);
-  replay.addEventListener('click', () => {
+  function replayTrip(destination) {
     if (phase !== 'done') return;
-    const newWagon = wagons.at(-1).cloneNode(true);
-    train.prepend(newWagon);
-    wagons.push(newWagon);
+    stop = destination;
     const nextMode = modeOrder[Math.min(modeOrder.indexOf(mode) + 1, modeOrder.length - 1)];
     startRound(manualMode ? mode : nextMode);
     listen.focus({ preventScroll: true });
-  });
+  }
+
+  replay.addEventListener('click', () => replayTrip(stop));
+  alternate.addEventListener('click', () => replayTrip(stop === 'pond' ? 'garden' : 'pond'));
 
   cards.forEach((card, index) => {
     card.addEventListener('click', () => {
@@ -861,7 +910,6 @@
     if (event.key === 'Escape' && game.classList.contains('expanded')) expandPage(false);
   });
 
-  startRound('shapes', true);
 </script>
 </body>
 </html>
