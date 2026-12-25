@@ -329,6 +329,117 @@
     18% { opacity: .95; }
     100% { transform: translate(-2.5em, -2.1em) scale(1.75); opacity: 0; }
   }
+  .pond-scene {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    height: clamp(128px, 28svh, 250px);
+    margin-top: 6px;
+    border: 3px solid #fff;
+    border-radius: clamp(18px, 4vw, 32px);
+    background: #7dcdbe url("../shells-friends/pond.webp") center 58% / cover;
+    box-shadow: 0 5px 0 #57987a45;
+  }
+  .pond-shell {
+    position: absolute;
+    left: 3%;
+    bottom: -4%;
+    height: 90%;
+    width: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 3px #243c3160);
+  }
+  .pond-shell.thanks { animation: shell-cheer .6s ease; }
+  @keyframes shell-cheer { 45% { transform: translateY(-8%) rotate(-4deg); } }
+  .duck-friend {
+    position: absolute;
+    right: 14%;
+    bottom: 23%;
+    width: 3em;
+    height: 2.3em;
+    font-size: clamp(.8rem, 2.8vw, 1.55rem);
+  }
+  .duck-body, .duck-head, .duck-beak, .duck-wing, .duck-float { position: absolute; }
+  .duck-body {
+    right: 0;
+    bottom: .12em;
+    width: 2.45em;
+    height: 1.26em;
+    border-radius: 45% 60% 48% 58%;
+    background: linear-gradient(#ffed83, #f5bb34);
+  }
+  .duck-head {
+    left: .36em;
+    top: .13em;
+    width: 1.24em;
+    height: 1.21em;
+    border-radius: 50%;
+    background: linear-gradient(#fff4a5, #ffcf51);
+  }
+  .duck-head::after {
+    content: "";
+    position: absolute;
+    left: .28em;
+    top: .39em;
+    width: .18em;
+    height: .18em;
+    border-radius: 50%;
+    background: #2d394b;
+  }
+  .duck-beak {
+    left: .02em;
+    top: .83em;
+    width: .65em;
+    height: .29em;
+    border-radius: 50%;
+    background: #f27c31;
+  }
+  .duck-wing {
+    right: .35em;
+    bottom: .37em;
+    width: 1.21em;
+    height: .57em;
+    border-radius: 48% 75% 35% 60%;
+    background: #ffd160;
+    transform: rotate(-8deg);
+  }
+  .duck-float {
+    display: none;
+    bottom: -.24em;
+    left: -.18em;
+    width: 3.32em;
+    height: .9em;
+    border: .23em solid #fa7770;
+    border-radius: 50%;
+    box-shadow: 0 .16em 0 #af444e, 0 .32em 0 #18465a38;
+  }
+  .pond-scene.delivered .duck-float { display: block; }
+  .pond-scene.delivered .duck-friend { animation: duck-hop .7s ease-out; }
+  @keyframes duck-hop { 45% { transform: translateY(-.75em) rotate(-7deg); } }
+  .pond-cargo {
+    position: absolute;
+    bottom: 6%;
+    left: 25%;
+    width: 46%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    border: 2px solid #ad7449;
+    border-radius: 12px;
+    background: #fff0c9;
+    box-shadow: 0 3px 0 #875d40;
+  }
+  .pond-cargo .piece {
+    width: clamp(12px, 3vw, 32px);
+    animation: cargo-land .45s ease-out both;
+  }
+  @keyframes cargo-land { from { transform: translateY(1.4em) scale(.65); opacity: 0; } }
+  .train.pond-arrival { animation: arrive .55s ease-out both; }
+  @keyframes arrive { from { transform: translateX(-65vw); } }
+  .train.unloading .piece { animation: unload-cargo .48s ease-in both; }
+  @keyframes unload-cargo { to { transform: translateY(-1.15em) scale(.65); opacity: 0; } }
   .stage-action { margin: 14px 0 5px; min-height: 52px; font-size: 1.15rem; }
   .modes { background: #f0f8e2; }
   @media (max-width: 420px) {
@@ -345,6 +456,7 @@
     .piece { width: min(73%, clamp(52px, 18svh, 96px)); }
     .feedback { margin-top: 5px; min-height: 1.35em; }
     .track { height: 76px; }
+    .pond-scene { height: clamp(92px, 27svh, 135px); }
     .train { --scale: .69rem; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -376,6 +488,13 @@
     </div>
     <p class="feedback" id="feedback" role="status"></p>
     <section class="stage" aria-label="Shape train">
+      <div id="duck-pond" class="pond-scene" hidden>
+        <img id="pond-shell" class="pond-shell" src="../shells-friends/shell-point.webp" alt="Shell the turtle pointing toward the duck pond">
+        <div class="duck-friend" role="img" aria-label="Duckling">
+          <span class="duck-float"></span><span class="duck-body"></span><span class="duck-head"></span><span class="duck-beak"></span><span class="duck-wing"></span>
+        </div>
+        <div class="pond-cargo" id="pond-cargo" aria-hidden="true" hidden></div>
+      </div>
       <div class="track">
         <button id="train" class="train" type="button" disabled aria-label="Shape train, 0 of 3 pieces">
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
@@ -390,6 +509,7 @@
       </div>
       <audio id="whistle" preload="auto" src="./prompts/train-whistle.mp3"></audio>
       <button class="listen stage-action" id="drive" type="button" hidden>Go, train!</button>
+      <button class="listen stage-action" id="unload" type="button" hidden>Unload the Train</button>
       <button class="listen stage-action" id="replay" type="button" hidden>Play Again</button>
     </section>
   </main>
@@ -422,6 +542,12 @@
   const whistle = document.querySelector('#whistle');
   const drive = document.querySelector('#drive');
   const replay = document.querySelector('#replay');
+  const pond = document.querySelector('#duck-pond');
+  const pondShell = document.querySelector('#pond-shell');
+  const pondCargo = document.querySelector('#pond-cargo');
+  const unload = document.querySelector('#unload');
+  const shellPoint = pondShell.getAttribute('src');
+  const shellSmile = '../shells-friends/shell-look.webp';
   const game = document.querySelector('#game');
   const screen = document.querySelector('#screen');
   const screenLabel = document.querySelector('#screen-label');
@@ -430,6 +556,7 @@
   audio.preload = 'auto';
 
   const modeOrder = ['shapes', 'colors', 'both'];
+  const pondCarGoal = 4;
   let mode;
   let manualMode = false;
   let phase;
@@ -534,6 +661,14 @@
     });
     replay.hidden = true;
     drive.hidden = true;
+    unload.hidden = true;
+    pond.hidden = true;
+    pond.classList.remove('delivered');
+    pondCargo.hidden = true;
+    pondCargo.replaceChildren();
+    pondShell.src = shellPoint;
+    pondShell.alt = 'Shell the turtle pointing toward the duck pond';
+    pondShell.classList.remove('thanks');
     choices.hidden = false;
     listen.hidden = false;
     modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
@@ -582,17 +717,74 @@
       // The visual departure works even if the browser blocks audio playback.
     });
     nextTimer = setTimeout(() => {
-      phase = 'done';
-      train.classList.add('departed');
-      prompt.textContent = 'Your train is on its way!';
-      replay.hidden = false;
-      if (moveFocus) replay.focus({ preventScroll: true });
+      if (pieces >= pondCarGoal) {
+        arriveAtPond(moveFocus);
+      } else {
+        train.classList.add('departed');
+        finishRound('Your train is on its way!', moveFocus);
+      }
     }, reduceMotion.matches ? 450 : 2850);
   }
 
+  function arriveAtPond(moveFocus) {
+    phase = 'arriving';
+    pond.hidden = false;
+    prompt.textContent = 'The Duck Pond';
+    train.classList.replace('departing', 'pond-arrival');
+    nextTimer = setTimeout(() => {
+      phase = 'at-pond';
+      train.classList.replace('pond-arrival', 'ready');
+      train.disabled = false;
+      train.setAttribute('aria-label', 'Unload the train for Shell');
+      prompt.textContent = 'Shell says, “Tap the train!”';
+      unload.hidden = false;
+      if (moveFocus) unload.focus({ preventScroll: true });
+    }, reduceMotion.matches ? 0 : 560);
+  }
+
+  function unloadTrain() {
+    if (phase !== 'at-pond') return;
+    const moveFocus = document.activeElement === train || document.activeElement === unload;
+    phase = 'unloading';
+    train.classList.replace('ready', 'unloading');
+    train.disabled = true;
+    train.setAttribute('aria-label', 'Unloading the shape train');
+    unload.hidden = true;
+    nextTimer = setTimeout(() => {
+      const cargo = wagons.map(wagon => {
+        const piece = wagon.querySelector('.piece');
+        const deliveredPiece = piece.cloneNode(true);
+        wagon.classList.remove('arriving');
+        wagon.classList.add('empty');
+        piece.hidden = true;
+        return deliveredPiece;
+      });
+      pondCargo.replaceChildren(...cargo);
+      pondCargo.hidden = false;
+      pond.classList.add('delivered');
+      pondShell.src = shellSmile;
+      pondShell.alt = 'Shell the turtle thanking you for the delivery';
+      pondShell.classList.add('thanks');
+      train.classList.remove('unloading');
+      train.setAttribute('aria-label', 'Unloaded shape train');
+      finishRound('Shell says, “Thank you!”', moveFocus);
+    }, reduceMotion.matches ? 0 : 490);
+  }
+
+  function finishRound(message, moveFocus) {
+    phase = 'done';
+    prompt.textContent = message;
+    replay.hidden = false;
+    if (moveFocus) replay.focus({ preventScroll: true });
+  }
+
   listen.addEventListener('click', sayPrompt);
-  train.addEventListener('click', sendTrain);
+  train.addEventListener('click', () => {
+    if (phase === 'at-pond') unloadTrain();
+    else sendTrain();
+  });
   drive.addEventListener('click', sendTrain);
+  unload.addEventListener('click', unloadTrain);
   replay.addEventListener('click', () => {
     if (phase !== 'done') return;
     const newWagon = wagons.at(-1).cloneNode(true);
