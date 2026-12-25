@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f0ff">
+<meta name="theme-color" content="#d7f2fb">
 <meta name="description" content="A first shapes and colors game with big choices and spoken prompts.">
 <title>Shape Sprouts | Shapes and Colors Game for Toddlers</title>
 <link rel="canonical" href="https://www.abidecrest.com/games/shape-sprouts/">
@@ -12,9 +12,9 @@
     color-scheme: light;
     font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
     font-synthesis: none;
-    --ink: #282044;
+    --ink: #233451;
     --purple: #5f3dab;
-    --paper: #f5f0ff;
+    --paper: #d7f2fb;
     --muted: #64567c;
   }
   * { box-sizing: border-box; }
@@ -30,8 +30,9 @@
     flex-direction: column;
     align-items: center;
     background:
-      radial-gradient(ellipse at 50% 40%, #fff 0%, transparent 63%),
-      linear-gradient(155deg, #fdf7ef 0%, #f6efff 53%, #eee6fc 100%);
+      radial-gradient(ellipse at 50% 29%, #f4fcff 0%, transparent 64%),
+      linear-gradient(#c3eaf8, #e6f7fb 58%, #b8dfa7 58%, #d9efbd);
+    overflow: hidden;
     padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .game:fullscreen, .game.expanded {
@@ -83,7 +84,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: clamp(18px, 4vh, 44px) 0;
+    padding: clamp(12px, 3vh, 32px) 0 10px;
   }
   .prompt { margin: 0; text-align: center; font-size: clamp(1.8rem, 5.5vw, 4rem); line-height: 1.07; letter-spacing: -.063em; font-weight: 900; text-wrap: balance; }
   .target { color: var(--purple); }
@@ -98,20 +99,20 @@
     color: #fff;
     min-height: 48px;
     padding: 0 19px;
-    margin: 17px 0 0;
+    margin: 12px 0 0;
     font-weight: 800;
     box-shadow: 0 4px 0 #452782;
   }
   .listen:hover { background: #503295; }
   .listen:active { transform: translateY(2px); box-shadow: 0 2px 0 #452782; }
-  .choices { width: min(100%, 52rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 3vw, 25px); margin-top: clamp(23px, 4vh, 36px); }
+  .choices { width: min(100%, 52rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 3vw, 25px); margin-top: clamp(16px, 2.8vh, 26px); }
   .choice {
     position: relative;
     display: grid;
     place-items: center;
     width: 100%;
     min-height: 126px;
-    height: clamp(126px, 35vh, 330px);
+    height: clamp(126px, 30svh, 290px);
     padding: 10px;
     border: 2px solid var(--edge);
     border-radius: clamp(20px, 4vw, 39px);
@@ -127,7 +128,7 @@
     display: block;
     width: min(73%, clamp(76px, 23vh, 210px));
     aspect-ratio: 1;
-    background: radial-gradient(circle at 30% 24%, #ffffff35, transparent 54%), var(--paint);
+    background: radial-gradient(circle at 28% 20%, #ffffff65, transparent 52%), linear-gradient(155deg, transparent 40%, #2c20582e), var(--paint);
     filter: drop-shadow(0 5px 0 #25143b24);
   }
   .circle { border-radius: 50%; }
@@ -137,6 +138,9 @@
   .choice[data-state="correct"] { --edge: #4b9c62 !important; }
   .choice[data-state="correct"] .piece { animation: celebrate .48s ease both; }
   .choice[data-state="retry"] .piece { animation: wiggle .34s ease both; }
+  .choice[data-hint="true"] { outline: 4px solid #6643ab; outline-offset: -6px; }
+  .choice[data-hint="true"] .piece { animation: guide .8s ease 2; }
+  @keyframes guide { 50% { transform: scale(1.1); } }
   .check {
     display: none;
     position: absolute;
@@ -175,18 +179,148 @@
     color: #5b4876;
   }
   .modes button[aria-pressed="true"] { background: #fff; color: #492a86; box-shadow: 0 2px 4px #381e610f; }
-  .decoration { position: absolute; z-index: -1; left: 4vw; top: 29%; color: #e1d3f5; font-size: clamp(2rem, 5vw, 4rem); transform: rotate(-14deg); pointer-events: none; }
-  .decoration.right { left: auto; right: 4vw; top: 66%; color: #f2cfd9; transform: rotate(15deg); }
-  @media (max-width: 850px) { .decoration { display: none; } }
+  [hidden] { display: none !important; }
+  .hills { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+  .hills::before, .hills::after {
+    content: "";
+    position: absolute;
+    width: 87%;
+    height: 58%;
+    top: 51%;
+    border-radius: 50% 50% 0 0;
+    background: #badfb2;
+    left: -22%;
+    transform: rotate(7deg);
+  }
+  .hills::after { left: auto; right: -17%; top: 56%; background: #c9e7b2; transform: rotate(-8deg); }
+  .stage { width: min(100%, 52rem); text-align: center; }
+  .stage:has(.train.ready) { margin-top: 16px; }
+  .track {
+    display: grid;
+    place-items: end center;
+    height: clamp(80px, 14svh, 132px);
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+  }
+  .track::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 100%;
+    height: 13px;
+    z-index: -1;
+    border-block: 3px solid #8b6d55;
+    background: repeating-linear-gradient(90deg, #a18668 0 9px, #cbe4ae 9px 24px);
+  }
+  .train {
+    --scale: clamp(.62rem, 2.1vw, 1.04rem);
+    display: flex;
+    align-items: end;
+    gap: .48em;
+    font-size: var(--scale);
+    padding: .6em .9em 1.12em;
+    min-height: 6.4em;
+    width: max-content;
+    border: 0;
+    border-radius: 1.4em;
+    background: transparent;
+    cursor: default;
+    opacity: 1;
+  }
+  .train.ready {
+    cursor: pointer;
+    background: #fff9;
+    box-shadow: inset 0 0 0 2px #fff;
+    animation: ready .65s ease-in-out 2;
+  }
+  @keyframes ready { 50% { transform: translateY(-4px); } }
+  .train.ready:hover { background: #fffd; }
+  .train:focus-visible { outline-offset: -3px; }
+  .train.departing { animation: depart 1.3s ease-in both; }
+  .train.departed { visibility: hidden; }
+  @keyframes depart { to { transform: translateX(max(55vw, 52rem)); } }
+  .car {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: 4em;
+    height: 3em;
+    background: linear-gradient(#fff6, transparent 55%, #16284030), var(--car, #f0e5ce);
+    color: #2d3c52;
+    border: 2px solid #3f55754d;
+    border-radius: .54em;
+    box-shadow: inset 0 -.24em #20345226;
+  }
+  .car::before {
+    content: "";
+    position: absolute;
+    right: -.64em;
+    bottom: .28em;
+    width: .57em;
+    height: .27em;
+    background: #715c51;
+  }
+  .car.engine::before { display: none; }
+  .car.empty { background: #fff6; border-style: dashed; }
+  .car.empty .wheel { opacity: .36; }
+  .car .piece { width: 1.9em; filter: drop-shadow(0 2px 0 #25143b38); }
+  .car.arriving .piece { animation: board .38s ease-out both; }
+  @keyframes board { from { transform: translateY(-1em) scale(.6); opacity: .3; } }
+  .wheel {
+    position: absolute;
+    bottom: -.74em;
+    width: 1.12em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: .2em solid #354259;
+    background: conic-gradient(#d1dbe8 0 25%, #8b9eb7 25% 50%, #d1dbe8 50% 75%, #8b9eb7 75%);
+  }
+  .wheel.left { left: .34em; }
+  .wheel.right { right: .34em; }
+  .departing .wheel { animation: spin .28s linear infinite; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  .engine {
+    --car: #648ee3;
+    width: 4.65em;
+    border-radius: .45em 1.3em .43em .43em;
+  }
+  .cab {
+    position: absolute;
+    bottom: 1.23em;
+    left: .08em;
+    width: 1.9em;
+    height: 2.3em;
+    background: #648ee3;
+    border: 2px solid #3f55754d;
+    border-top: .38em solid #425fa4;
+    border-radius: .4em .4em 0 0;
+  }
+  .cab::after {
+    content: "";
+    position: absolute;
+    inset: .26em .28em .6em;
+    border-radius: .22em;
+    background: #d8f5ff;
+  }
+  .chimney { position: absolute; right: .8em; bottom: 2.48em; width: .72em; height: .83em; background: #425fa4; border-radius: .17em .17em 0 0; }
+  .stage-action { margin: 14px 0 5px; min-height: 52px; font-size: 1.15rem; }
+  .modes { background: #f0f8e2; }
+  @media (max-width: 420px) {
+    .feedback { margin-top: 10px; }
+    .modes button { padding-inline: 9px; }
+  }
   @media (max-height: 530px) and (orientation: landscape) {
-    .game { padding-block: 9px; }
-    main { padding: 10px 0 1px; }
+    .game { padding-block: 8px; }
+    main { padding: 6px 0 1px; }
     .prompt { font-size: clamp(1.45rem, 6vh, 2.45rem); }
-    .listen { min-height: 38px; margin-top: 8px; }
-    .choices { margin-top: 12px; width: min(100%, 34rem); }
-    .choice { min-height: 80px; }
-    .feedback { margin-top: 9px; }
-    .modes button { min-height: 38px; }
+    .listen { min-height: 44px; margin-top: 6px; }
+    .choices { margin-top: 9px; width: min(100%, 34rem); }
+    .choice { min-height: 68px; height: clamp(68px, 24svh, 116px); }
+    .piece { width: min(73%, clamp(52px, 18svh, 96px)); }
+    .feedback { margin-top: 5px; min-height: 1.35em; }
+    .track { height: 76px; }
+    .train { --scale: .69rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -195,8 +329,7 @@
 </head>
 <body>
 <div class="game" id="game">
-  <div class="decoration" aria-hidden="true">✦</div>
-  <div class="decoration right" aria-hidden="true">✧</div>
+  <div class="hills" aria-hidden="true"></div>
   <header class="toolbar">
     <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><div class="brand-text"><span>Shape Sprouts</span><a class="home-link" href="../../">AbideCrest Media</a></div></div>
     <button class="screen" id="screen" type="button" aria-pressed="false">
@@ -205,16 +338,28 @@
     </button>
   </header>
   <main>
-    <h1 class="prompt" id="prompt" aria-live="polite" aria-atomic="true">Can you tap the <span class="target" id="target"></span>?</h1>
+    <h1 class="prompt" id="prompt" aria-live="polite" aria-atomic="true">Tap the <span class="target">circle</span></h1>
     <button class="listen" id="listen" type="button">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
-      <span id="listen-label">Read it to me</span>
+      <span id="listen-label">Hear the prompt</span>
     </button>
     <div class="choices" role="group" aria-label="Answer choices">
       <button class="choice" type="button"><span class="piece" aria-hidden="true"></span><span class="check" aria-hidden="true">✓</span></button>
       <button class="choice" type="button"><span class="piece" aria-hidden="true"></span><span class="check" aria-hidden="true">✓</span></button>
     </div>
     <p class="feedback" id="feedback" role="status"></p>
+    <section class="stage" aria-label="Shape train">
+      <div class="track">
+        <button id="train" class="train" type="button" disabled aria-label="Shape train, 0 of 3 pieces">
+          <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
+          <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
+          <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
+          <span class="car engine" aria-hidden="true"><span class="cab"></span><span class="chimney"></span><span class="wheel left"></span><span class="wheel right"></span></span>
+        </button>
+      </div>
+      <button class="listen stage-action" id="drive" type="button" hidden>Go, train!</button>
+      <button class="listen stage-action" id="replay" type="button" hidden>Play Again</button>
+    </section>
   </main>
   <div class="modes" role="group" aria-label="Practice mode">
     <button type="button" data-mode="shapes" aria-pressed="false">Shapes</button>
@@ -235,21 +380,34 @@
   const colorNames = Object.keys(colors);
   const cards = [...document.querySelectorAll('.choice')];
   const modes = [...document.querySelectorAll('[data-mode]')];
-  const target = document.querySelector('#target');
+  const prompt = document.querySelector('#prompt');
   const listen = document.querySelector('#listen');
   const listenLabel = document.querySelector('#listen-label');
+  const choices = document.querySelector('.choices');
   const feedback = document.querySelector('#feedback');
+  const train = document.querySelector('#train');
+  const wagons = [...train.querySelectorAll('.car.empty')].reverse();
+  const drive = document.querySelector('#drive');
+  const replay = document.querySelector('#replay');
   const game = document.querySelector('#game');
   const screen = document.querySelector('#screen');
   const screenLabel = document.querySelector('#screen-label');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const audio = new Audio();
   audio.preload = 'auto';
+
+  const modeOrder = ['shapes', 'colors', 'both'];
   let mode;
+  let manualMode = false;
+  let phase;
   let rightIndex;
   let lastTarget;
   let nextTimer;
-  let locked = false;
-  let soundStarted = false;
+  let hintTimer;
+  let firstPosition;
+  let firstTwoMatched;
+  let attempts = 0;
+  let pieces = 0;
 
   function pick(items, except) {
     const options = items.filter(item => item !== except);
@@ -262,19 +420,28 @@
   }
 
   function sayPrompt() {
-    if (!soundStarted) return;
+    if (phase !== 'choosing') return;
+    const clip = audio.src;
     audio.currentTime = 0;
-    const playback = audio.play();
-    playback.catch(error => {
-      if (error.name !== 'AbortError') listenLabel.textContent = 'Tap to hear';
+    audio.play().then(() => {
+      if (audio.src === clip) listenLabel.textContent = 'Hear it again';
+    }).catch(error => {
+      if (audio.src === clip && error.name !== 'AbortError') listenLabel.textContent = 'Hear the prompt';
     });
   }
 
-  function renderRound(firstRound = false) {
-    clearTimeout(nextTimer);
-    locked = false;
+  function showHint() {
+    clearTimeout(hintTimer);
+    if (phase !== 'choosing') return;
+    cards[rightIndex].dataset.hint = 'true';
+    if (audio.paused) sayPrompt();
+  }
+
+  function renderTurn(firstTurn = false) {
+    phase = 'choosing';
+    attempts = 0;
     showFeedback('');
-    const shape = firstRound && mode === 'shapes' ? 'circle' : pick(shapes, lastTarget?.shape);
+    const shape = firstTurn && mode === 'shapes' ? 'circle' : pick(shapes, lastTarget?.shape);
     const color = pick(colorNames, lastTarget?.color);
     const correct = { shape, color };
     const other = { shape: pick(shapes, shape), color: pick(colorNames, color) };
@@ -286,57 +453,141 @@
     }
 
     lastTarget = correct;
-    rightIndex = Math.floor(Math.random() * cards.length);
-    target.textContent = mode === 'shapes' ? shape : mode === 'colors' ? color + ' one' : color + ' ' + shape;
+    // Switch at least once during a train, while keeping other positions unpredictable.
+    rightIndex = pieces === wagons.length - 1 && firstTwoMatched
+      ? 1 - rightIndex
+      : Math.floor(Math.random() * cards.length);
+    if (pieces === 0) firstPosition = rightIndex;
+    if (pieces === 1) firstTwoMatched = rightIndex === firstPosition;
+
+    const answer = mode === 'shapes' ? shape : mode === 'colors' ? color + ' one' : color + ' ' + shape;
+    const label = document.createElement('span');
+    label.className = 'target';
+    label.textContent = answer;
+    prompt.replaceChildren('Tap the ', label);
     // Refresh the prompt in browsers that cached the original voice.
-    audio.src = './prompts/' + target.textContent.replaceAll(' ', '-') + '.mp3?v=2';
+    audio.src = './prompts/' + answer.replaceAll(' ', '-') + '.mp3?v=2';
 
     cards.forEach((card, index) => {
       const option = index === rightIndex ? correct : other;
       const [paint, tile, edge] = colors[option.color];
       card.style.setProperty('--paint', paint);
-      card.style.setProperty('--tile', mode === 'shapes' ? '#f6efff' : tile);
-      card.style.setProperty('--edge', mode === 'shapes' ? '#e2d4f5' : edge);
+      card.style.setProperty('--tile', mode === 'shapes' ? '#f6f2ff' : tile);
+      card.style.setProperty('--edge', mode === 'shapes' ? '#d9c8ef' : edge);
       card.querySelector('.piece').className = 'piece ' + option.shape;
       card.setAttribute('aria-label', mode === 'shapes' ? option.shape : mode === 'colors' ? option.color : option.color + ' ' + option.shape);
       delete card.dataset.state;
+      delete card.dataset.hint;
     });
     sayPrompt();
+    hintTimer = setTimeout(showHint, 7000);
   }
 
-  function setMode(nextMode, firstRound = false) {
+  function startRound(nextMode, firstTurn = false) {
+    clearTimeout(nextTimer);
+    clearTimeout(hintTimer);
     mode = nextMode;
+    pieces = 0;
     lastTarget = null;
+    firstTwoMatched = false;
+    train.className = 'train';
+    train.disabled = true;
+    train.setAttribute('aria-label', 'Shape train, 0 of 3 pieces');
+    wagons.forEach(wagon => {
+      wagon.classList.add('empty');
+      wagon.classList.remove('arriving');
+      wagon.querySelector('.piece').hidden = true;
+    });
+    replay.hidden = true;
+    drive.hidden = true;
+    choices.hidden = false;
+    listen.hidden = false;
     modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-    renderRound(firstRound);
+    renderTurn(firstTurn);
   }
 
-  listen.addEventListener('click', () => {
-    soundStarted = true;
-    listenLabel.textContent = 'Hear it again';
-    sayPrompt();
+  function addPiece() {
+    const wagon = wagons[pieces];
+    const piece = wagon.querySelector('.piece');
+    const [paint, tile] = colors[lastTarget.color];
+    piece.className = 'piece ' + lastTarget.shape;
+    piece.style.setProperty('--paint', paint);
+    piece.hidden = false;
+    wagon.style.setProperty('--car', tile);
+    wagon.classList.remove('empty');
+    wagon.classList.add('arriving');
+    pieces++;
+    train.setAttribute('aria-label', 'Shape train, ' + pieces + ' of ' + wagons.length + ' pieces');
+  }
+
+  function showDeparture() {
+    phase = 'ready';
+    const moveFocus = choices.contains(document.activeElement);
+    choices.hidden = true;
+    listen.hidden = true;
+    prompt.textContent = 'Tap the train to go!';
+    showFeedback('');
+    train.disabled = false;
+    train.classList.add('ready');
+    train.setAttribute('aria-label', 'Send the train down the track');
+    drive.hidden = false;
+    if (moveFocus) train.focus({ preventScroll: true });
+  }
+
+  function sendTrain() {
+    if (phase !== 'ready') return;
+    const moveFocus = document.activeElement === train || document.activeElement === drive;
+    phase = 'departing';
+    train.disabled = true;
+    train.classList.remove('ready');
+    train.classList.add('departing');
+    drive.hidden = true;
+    prompt.textContent = 'All aboard!';
+    nextTimer = setTimeout(() => {
+      phase = 'done';
+      train.classList.add('departed');
+      prompt.textContent = 'Your train is on its way!';
+      replay.hidden = false;
+      if (moveFocus) replay.focus({ preventScroll: true });
+    }, reduceMotion.matches ? 0 : 1350);
+  }
+
+  listen.addEventListener('click', sayPrompt);
+  train.addEventListener('click', sendTrain);
+  drive.addEventListener('click', sendTrain);
+  replay.addEventListener('click', () => {
+    const nextMode = modeOrder[Math.min(modeOrder.indexOf(mode) + 1, modeOrder.length - 1)];
+    startRound(manualMode ? mode : nextMode);
+    listen.focus({ preventScroll: true });
   });
 
   cards.forEach((card, index) => {
     card.addEventListener('click', () => {
-      if (locked) return;
+      if (phase !== 'choosing') return;
       cards.forEach(choice => delete choice.dataset.state);
-      if (index === rightIndex) {
-        locked = true;
-        audio.pause();
-        card.dataset.state = 'correct';
-        showFeedback('You found it!', true);
-        nextTimer = setTimeout(renderRound, 1250);
-      } else {
+      if (index !== rightIndex) {
+        attempts++;
         card.dataset.state = 'retry';
-        showFeedback('Try again!');
-        if (audio.paused) sayPrompt();
+        showFeedback('Try again');
+        if (attempts >= 2) showHint();
+        return;
       }
+
+      phase = 'adding';
+      clearTimeout(hintTimer);
+      audio.pause();
+      delete card.dataset.hint;
+      card.dataset.state = 'correct';
+      showFeedback('You found it!', true);
+      addPiece();
+      nextTimer = setTimeout(pieces === wagons.length ? showDeparture : renderTurn, 570);
     });
   });
 
   modes.forEach(button => button.addEventListener('click', () => {
-    if (button.dataset.mode !== mode) setMode(button.dataset.mode);
+    manualMode = true;
+    if (button.dataset.mode !== mode) startRound(button.dataset.mode);
+    else sayPrompt();
   }));
 
   function updateScreen() {
@@ -376,7 +627,7 @@
     if (event.key === 'Escape' && game.classList.contains('expanded')) expandPage(false);
   });
 
-  setMode('shapes', true);
+  startRound('shapes', true);
 </script>
 </body>
 </html>
