@@ -14,6 +14,36 @@ const sound = document.querySelector('#sound');
 const fullscreen = document.querySelector('#fullscreen');
 const chapterTitle = document.querySelector('#chapter-title');
 const chapterButtons = document.querySelectorAll('[data-chapter]');
+const narration = document.querySelector('#narration');
+
+const narrationLines = {
+  'lily': "Who’s hiding? Tap the lily pad.",
+  'frog': "Peekaboo, Frog! Let’s count three hops.",
+  'hop-one': "One! Tap the next lily pad.",
+  'hop-two': "Two! Tap the next lily pad.",
+  'hop-three': "Three hops! Frog made it across.",
+  'rascal-log': "Who’s behind the log? Give it a tap.",
+  'rascal': "Peekaboo, Rascal! Let’s visit Barnaby.",
+  'unwrap': "Hello, Barnaby! Tap the paper to open your lunch.",
+  'share': "A honey sandwich! Tap Barnaby to share it.",
+  'berries': "Thank you! Let’s pack three berries.",
+  'berry-one': "One! Add another berry.",
+  'berry-two': "Two! Add the last berry.",
+  'garden': "Three berries packed! Let’s go to the garden.",
+  'dig-tomato': "Let’s grow tomatoes. Tap to dig a little hole.",
+  'dig-corn': "Now let’s grow corn. Dig a little hole.",
+  'dig-pumpkin': "Let’s grow a pumpkin. Dig a little hole.",
+  'plant': "Tap to plant the seed.",
+  'cover': "Cover the seed with soil.",
+  'barrel': "Tap the rain barrel.",
+  'water-tomato': "Give the tomato plant a drink.",
+  'water-corn': "Give the corn a drink.",
+  'water-pumpkin': "Give the pumpkin plant a drink.",
+  'pick-tomato': "Pick the tomato.",
+  'pick-corn': "Pick the corn for our picnic.",
+  'pick-pumpkin': "Pick the pumpkin for our picnic.",
+  'picnic': "We made a picnic together. Thank you, friend!",
+};
 
 const chapters = {
   pond: { title: 'Peekaboo at the Pond', location: 'The duck pond' },
@@ -43,14 +73,17 @@ let hintTimer;
 let hintReset;
 let currentChapter = 'pond';
 let nextAction;
+let currentCue;
 
 function speak() {
-  if (!soundOn || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const line = new SpeechSynthesisUtterance(prompt.textContent);
-  line.lang = 'en-US';
-  line.rate = .84;
-  window.speechSynthesis.speak(line);
+  if (!soundOn || !currentCue) return;
+  narration.pause();
+  const file = 'voice/' + currentCue + '.mp3';
+  if (narration.getAttribute('src') !== file) narration.setAttribute('src', file);
+  else narration.currentTime = 0;
+  narration.play().catch(() => {
+    // Keep the written prompt available if playback is blocked.
+  });
 }
 
 function soundEffect(effect) {
@@ -116,7 +149,7 @@ function showHint() {
   hintReset = setTimeout(() => cue.classList.remove('guided'), 2200);
 }
 
-function frame({ message, label, action, art, symbol, place = 'center', style = '', y, pad, draw, welcome = false, controlsBelow = false, keepPictures = false }) {
+function frame({ message, cue, label, action, art, symbol, place = 'center', style = '', y, pad, draw, welcome = false, controlsBelow = false, keepPictures = false }) {
   const moveFocus = document.activeElement === target || document.activeElement === hopAction;
   const showHopAction = Boolean(pad || controlsBelow);
   clearTimeout(hintTimer);
@@ -155,7 +188,8 @@ function frame({ message, label, action, art, symbol, place = 'center', style = 
     targetArt.append(icon);
   }
   targetLabel.textContent = label;
-  prompt.textContent = message;
+  currentCue = cue;
+  prompt.textContent = cue ? narrationLines[cue] : message;
   nextAction = action;
   listen.hidden = welcome;
   show.hidden = welcome;
@@ -181,7 +215,7 @@ function welcome() {
 function findFrog() {
   currentChapter = 'pond';
   frame({
-    message: 'Who’s hiding? Tap the lily pad!', label: 'Lift the lily pad', art: 'pad.webp', place: 'right',
+    cue: 'lily', label: 'Lift the lily pad', art: 'pad.webp', place: 'right',
     action: () => { soundEffect('frog'); hop(0); },
     draw: () => figure('shell-point.webp', 24, 9, 49, 76)
   });
@@ -189,7 +223,7 @@ function findFrog() {
 
 function hop(count) {
   frame({
-    message: count ? count + '! Tap the next lily pad.' : 'Peekaboo, Frog! Let’s count three hops.',
+    cue: ['frog', 'hop-one', 'hop-two'][count],
     label: 'Hop ' + (count + 1), art: 'pad.webp', style: 'hop-pad', pad: hopPads[count + 1],
     action: () => { soundEffect('frog'); if (count === 2) finishHops(); else hop(count + 1); },
     draw: () => {
@@ -225,7 +259,7 @@ function drawLilyPad(spot, from, occupied) {
 
 function finishHops() {
   frame({
-    message: 'Three hops! Frog made it across.', label: 'Find Rascal', action: findRascal, controlsBelow: true,
+    cue: 'hop-three', label: 'Find Rascal', action: findRascal, controlsBelow: true,
     draw: () => {
       figure('shell-look.webp', 14, 7, 25, 58);
       hopPads.forEach((spot, index) => {
@@ -238,11 +272,11 @@ function finishHops() {
 
 function findRascal() {
   frame({
-    message: 'Three hops! Who’s behind the log?', label: 'Tap the log', style: 'rascal-log',
+    cue: 'rascal-log', label: 'Tap the log', style: 'rascal-log',
     action: () => {
       soundEffect('pop');
       frame({
-        message: 'Peekaboo, Rascal! Let’s invite Barnaby.', label: 'Visit Barnaby', action: openLunch, controlsBelow: true,
+        cue: 'rascal', label: 'Visit Barnaby', action: openLunch, controlsBelow: true,
         keepPictures: true,
         draw: () => {
           scene.setAttribute('data-hopping', '');
@@ -275,7 +309,7 @@ function drawRascalScene() {
 function openLunch() {
   currentChapter = 'cabin';
   frame({
-    message: 'Hello, Barnaby! Tap the paper to open your lunch.',
+    cue: 'unwrap',
     label: 'Unwrap lunch', art: 'lunch-0.webp', action: shareLunch,
     draw: () => {
       figure('shell-point.webp', 22, 12, 42, 65);
@@ -287,7 +321,7 @@ function openLunch() {
 function shareLunch() {
   soundEffect('pop');
   frame({
-    message: 'A honey sandwich! Tap Barnaby to share it.',
+    cue: 'share',
     label: 'Share with Barnaby', art: 'barnaby.webp', style: 'friend', place: 'right',
     action: () => collectBerries(0),
     draw: () => {
@@ -300,13 +334,13 @@ function shareLunch() {
 function collectBerries(count) {
   const spot = berrySpots[count];
   frame({
-    message: count ? count + '! Add the next berry to the picnic basket.' : 'Thank you! Let’s pack three berries.',
+    cue: ['berries', 'berry-one', 'berry-two'][count],
     label: 'Pick berry ' + (count + 1), symbol: '🫐', place: spot.place,
     action: () => {
       soundEffect('pop');
       if (count < 2) collectBerries(count + 1);
       else frame({
-        message: 'Three berries packed! Let’s grow something for our picnic.',
+        cue: 'garden',
         label: 'Go to the garden', action: openGarden,
         draw: () => { figure('barnaby.webp', 73, 16, 46, 70, 'bob'); marker('🧺', 'symbol', 26, 25, 30); }
       });
@@ -343,14 +377,10 @@ function openGarden() {
 
 function plantCrop(index, step) {
   const crop = crops[index];
-  const messages = [
-    'Let’s grow a ' + crop.name + '. Tap to dig a little hole.',
-    'Tap to plant the ' + crop.name + ' seed.',
-    'Tap to tuck the seed in with soil.'
-  ];
+  const cues = ['dig-' + crop.name, 'plant', 'cover'];
   const labels = ['Dig a little hole', 'Plant the seed', 'Cover the seed'];
   frame({
-    message: messages[step], label: labels[step], place: crop.position, style: 'plot', y: 6,
+    cue: cues[step], label: labels[step], place: crop.position, style: 'plot', y: 6,
     action: () => {
       soundEffect('pop');
       if (step < 2) plantCrop(index, step + 1);
@@ -366,7 +396,7 @@ function plantCrop(index, step) {
 
 function fillCan() {
   frame({
-    message: 'Three seeds planted! Tap the rain barrel to fill the watering can.',
+    cue: 'barrel',
     label: 'Fill the can', art: 'barrel.webp', place: 'left',
     action: () => { soundEffect('water'); waterCrop(0); },
     draw: () => { drawGarden(-1, 3, 0, 0); figure('can.webp', 53, 17, 23, 25); }
@@ -376,7 +406,7 @@ function fillCan() {
 function waterCrop(index) {
   const crop = crops[index];
   frame({
-    message: 'Give the ' + crop.name + ' a drink.',
+    cue: 'water-' + crop.name,
     label: 'Water the ' + crop.name, place: crop.position, art: 'can.webp', style: 'garden',
     action: () => {
       soundEffect('water');
@@ -390,7 +420,7 @@ function waterCrop(index) {
 function pickCrop(index) {
   const crop = crops[index];
   frame({
-    message: index ? 'Pick the ' + crop.name + ' for our picnic.' : 'Look how they grew! Pick the tomato for our picnic.',
+    cue: 'pick-' + crop.name,
     label: 'Pick the ' + crop.name, place: crop.position, art: crop.art, symbol: crop.produce, style: 'garden', y: 13,
     action: () => {
       soundEffect('pop');
@@ -403,7 +433,7 @@ function pickCrop(index) {
 
 function picnic() {
   frame({
-    message: 'We made a picnic together. Thank you, friend!', label: 'Play again', action: findFrog,
+    cue: 'picnic', label: 'Play again', action: findFrog,
     draw: () => {
       figure('shell-look.webp', 17, 24, 30, 67, 'bob');
       figure('barnaby.webp', 50, 25, 33, 68, 'bob');
@@ -434,7 +464,7 @@ sound.addEventListener('click', () => {
   if (!soundOn) {
     croak.pause();
     audioContext?.suspend().catch(() => {});
-    window.speechSynthesis?.cancel();
+    narration.pause();
   }
 });
 
