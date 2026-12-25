@@ -1,0 +1,396 @@
+'use strict';
+
+const story = document.querySelector('#story');
+const scene = document.querySelector('#scene');
+const pictures = document.querySelector('#pictures');
+const target = document.querySelector('#target');
+const targetArt = document.querySelector('#target-art');
+const targetLabel = document.querySelector('#target-label');
+const prompt = document.querySelector('#prompt');
+const listen = document.querySelector('#listen');
+const show = document.querySelector('#show');
+const sound = document.querySelector('#sound');
+const fullscreen = document.querySelector('#fullscreen');
+const chapterTitle = document.querySelector('#chapter-title');
+const chapterButtons = document.querySelectorAll('[data-chapter]');
+
+const chapters = {
+  pond: { title: 'Peekaboo at the Pond', location: 'The duck pond' },
+  cabin: { title: 'Lunch with Barnaby', location: 'Barnaby’s cabin' },
+  garden: { title: 'Grow a Picnic', location: 'The vegetable garden' }
+};
+const crops = [
+  { name: 'tomato', plant: 'plant-0.webp', produce: '🍅', position: 'left', x: 20 },
+  { name: 'corn', plant: 'plant-1.webp', produce: '🌽', position: 'middle', x: 50 },
+  { name: 'pumpkin', plant: 'plant-2.webp', art: '../pumpkin-patrol/painted/pumpkin.webp', position: 'right', x: 78 }
+];
+const hopPads = [
+  { place: 'middle', x: 50, y: 15 },
+  { place: 'right', x: 77, y: 28 },
+  { place: 'left', x: 27, y: 20 }
+];
+const berrySpots = [
+  { place: 'left', x: 20 }, { place: 'middle', x: 50 }, { place: 'right', x: 78 }
+];
+const croak = new Audio('ribbit.wav');
+croak.preload = 'none';
+croak.volume = .48;
+let audioContext;
+let soundOn = true;
+let hintTimer;
+let hintReset;
+let currentChapter = 'pond';
+let nextAction;
+
+function speak() {
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const line = new SpeechSynthesisUtterance(prompt.textContent);
+  line.lang = 'en-US';
+  line.rate = .84;
+  window.speechSynthesis.speak(line);
+}
+
+function soundEffect(effect) {
+  if (!soundOn) return;
+  if (effect === 'frog') {
+    croak.currentTime = 0;
+    croak.play().catch(() => {});
+    return;
+  }
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  if (!AudioEngine) return;
+  audioContext ??= new AudioEngine();
+  audioContext.resume().catch(() => {});
+  const start = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const [from, to, duration] = effect === 'water' ? [380, 155, .27] : [460, 710, .16];
+  oscillator.frequency.setValueAtTime(from, start);
+  oscillator.frequency.exponentialRampToValueAtTime(to, start + duration);
+  gain.gain.setValueAtTime(.001, start);
+  gain.gain.exponentialRampToValueAtTime(.05, start + .012);
+  gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+  oscillator.connect(gain).connect(audioContext.destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration);
+}
+
+function image(file) {
+  const element = document.createElement('img');
+  element.src = file;
+  element.alt = '';
+  element.draggable = false;
+  return element;
+}
+
+function figure(file, x, y, width, height, effect = '', hopDistance) {
+  const art = image(file);
+  art.className = 'figure ' + effect;
+  art.style.setProperty('--x', x + '%');
+  art.style.setProperty('--y', y + '%');
+  art.style.setProperty('--w', width + '%');
+  art.style.setProperty('--h', height + '%');
+  if (hopDistance !== undefined) art.style.setProperty('--hop-distance', hopDistance + 'cqw');
+  pictures.append(art);
+}
+
+function marker(text, className, x = 50, y = 0, width) {
+  const element = document.createElement('span');
+  element.className = 'figure ' + className;
+  element.textContent = text;
+  element.style.setProperty('--x', x + '%');
+  element.style.setProperty('--y', y + '%');
+  if (width !== undefined) element.style.setProperty('--w', width + '%');
+  pictures.append(element);
+}
+
+function showHint() {
+  clearTimeout(hintTimer);
+  clearTimeout(hintReset);
+  target.classList.remove('guided');
+  void target.offsetWidth;
+  target.classList.add('guided');
+  hintReset = setTimeout(() => target.classList.remove('guided'), 2200);
+}
+
+function frame({ message, label, action, art, symbol, place = 'center', style = '', y, draw, welcome = false }) {
+  clearTimeout(hintTimer);
+  clearTimeout(hintReset);
+  pictures.replaceChildren();
+  targetArt.replaceChildren();
+  target.classList.remove('guided');
+  scene.dataset.location = currentChapter;
+  scene.setAttribute('aria-label', chapters[currentChapter].location);
+  chapterTitle.textContent = welcome ? 'A Picnic with Friends' : chapters[currentChapter].title;
+  chapterButtons.forEach(button => {
+    if (button.dataset.chapter === currentChapter) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  });
+  target.dataset.place = place;
+  target.dataset.art = style;
+  target.style.setProperty('--y', y === undefined ? '8%' : y + '%');
+  if (art) targetArt.append(image(art));
+  if (symbol) {
+    const icon = document.createElement('span');
+    icon.className = 'symbol';
+    icon.textContent = symbol;
+    targetArt.append(icon);
+  }
+  targetLabel.textContent = label;
+  prompt.textContent = message;
+  nextAction = action;
+  listen.hidden = welcome;
+  show.hidden = welcome;
+  draw?.();
+  if (!welcome) {
+    speak();
+    hintTimer = setTimeout(showHint, 5200);
+  }
+}
+
+function welcome() {
+  currentChapter = 'pond';
+  frame({
+    message: 'Help Shell get ready for a picnic!', label: 'Start story', style: 'cover', action: findFrog, welcome: true,
+    draw: () => figure('shell-point.webp', 51, 19, 67, 76)
+  });
+}
+
+function findFrog() {
+  currentChapter = 'pond';
+  frame({
+    message: 'Who’s hiding? Tap the lily pad!', label: 'Lift the lily pad', art: 'pad.webp', place: 'right',
+    action: () => { soundEffect('frog'); hop(0); },
+    draw: () => figure('shell-point.webp', 24, 9, 49, 76)
+  });
+}
+
+function hop(count) {
+  const pad = hopPads[count];
+  const previous = hopPads[count - 1];
+  const frogX = previous?.x ?? 74;
+  const before = hopPads[count - 2]?.x ?? 74;
+  frame({
+    message: count ? count + '! Tap the next lily pad.' : 'Peekaboo, Frog! Let’s count three hops.',
+    label: 'Hop ' + (count + 1), art: 'pad.webp', place: pad.place, y: pad.y - 8,
+    action: () => { soundEffect('frog'); if (count === 2) findRascal(); else hop(count + 1); },
+    draw: () => {
+      figure('shell-look.webp', 16, 4, 37, 65);
+      hopPads.forEach((spot, index) => {
+        if (index !== count) figure('pad.webp', spot.x, spot.y, 23, 26);
+      });
+      figure('frog.webp', frogX, (previous?.y ?? 20) + 14, 22, 30, count ? 'hop' : 'bob', before - frogX);
+      marker(count + ' of 3 hops', 'counter');
+    }
+  });
+}
+
+function findRascal() {
+  frame({
+    message: 'Three hops! Who’s behind the log?', label: 'Tap the log', art: 'log.webp', place: 'right',
+    action: () => {
+      soundEffect('pop');
+      frame({
+        message: 'Peekaboo, Rascal! Let’s invite Barnaby.', label: 'Visit Barnaby', action: openLunch,
+        draw: () => {
+          figure('shell-look.webp', 22, 7, 43, 75);
+          figure('rascal.webp', 72, 13, 45, 69, 'bob');
+          figure('frog.webp', 45, 18, 16, 28);
+        }
+      });
+    },
+    draw: () => {
+      figure('shell-look.webp', 17, 4, 36, 65);
+      figure('pad.webp', 27, 12, 24, 27);
+      figure('frog.webp', 27, 28, 21, 34, 'hop', hopPads[1].x - 27);
+      figure('rascal.webp', 80, 20, 24, 23);
+    }
+  });
+}
+
+function openLunch() {
+  currentChapter = 'cabin';
+  frame({
+    message: 'Hello, Barnaby! Tap the paper to open your lunch.',
+    label: 'Unwrap lunch', art: 'lunch-0.webp', action: shareLunch,
+    draw: () => {
+      figure('shell-point.webp', 22, 12, 42, 65);
+      figure('barnaby.webp', 76, 14, 47, 70);
+    }
+  });
+}
+
+function shareLunch() {
+  soundEffect('pop');
+  frame({
+    message: 'A honey sandwich! Tap Barnaby to share it.',
+    label: 'Share with Barnaby', art: 'barnaby.webp', style: 'friend', place: 'right',
+    action: () => collectBerries(0),
+    draw: () => {
+      figure('shell-look.webp', 21, 10, 42, 65);
+      figure('lunch-1.webp', 48, 22, 32, 32, 'bob');
+    }
+  });
+}
+
+function collectBerries(count) {
+  const spot = berrySpots[count];
+  frame({
+    message: count ? count + '! Add the next berry to the picnic basket.' : 'Thank you! Let’s pack three berries.',
+    label: 'Pick berry ' + (count + 1), symbol: '🫐', place: spot.place,
+    action: () => {
+      soundEffect('pop');
+      if (count < 2) collectBerries(count + 1);
+      else frame({
+        message: 'Three berries packed! Let’s grow something for our picnic.',
+        label: 'Go to the garden', action: openGarden,
+        draw: () => { figure('barnaby.webp', 73, 16, 46, 70, 'bob'); marker('🧺', 'symbol', 26, 25, 30); }
+      });
+    },
+    draw: () => {
+      figure('barnaby.webp', 74, 29, 41, 64);
+      marker('🧺', 'symbol', 48, 30, 28);
+      marker(count + ' of 3 berries', 'counter');
+    }
+  });
+}
+
+function drawGarden(active, planted, watered, picked, dug = false) {
+  figure('shell-point.webp', 19, 39, 37, 58);
+  figure('barnaby.webp', 52, 41, 37, 55);
+  figure('rascal.webp', 81, 39, 37, 56);
+  crops.forEach((crop, index) => {
+    marker('', index === active && dug ? 'soil dug' : 'soil', crop.x, 14);
+    if (index < planted && index >= picked) {
+      const isWatered = index < watered;
+      figure(crop.plant, crop.x, 17, 24, isWatered ? 34 : 23);
+      if (isWatered && index !== active) {
+        if (crop.art) figure(crop.art, crop.x, 23, 16, 19);
+        else marker(crop.produce, 'symbol', crop.x, 26, 15);
+      }
+    }
+  });
+}
+
+function openGarden() {
+  currentChapter = 'garden';
+  plantCrop(0, 0);
+}
+
+function plantCrop(index, step) {
+  const crop = crops[index];
+  const messages = [
+    'Let’s grow a ' + crop.name + '. Tap to dig a little hole.',
+    'Tap to plant the ' + crop.name + ' seed.',
+    'Tap to tuck the seed in with soil.'
+  ];
+  const labels = ['Dig a little hole', 'Plant the seed', 'Cover the seed'];
+  frame({
+    message: messages[step], label: labels[step], place: crop.position, style: 'plot', y: 6,
+    action: () => {
+      soundEffect('pop');
+      if (step < 2) plantCrop(index, step + 1);
+      else if (index < 2) plantCrop(index + 1, 0);
+      else fillCan();
+    },
+    draw: () => {
+      drawGarden(index, index, 0, 0, step > 0);
+      if (step === 2) marker('🌱', 'symbol', crop.x, 18, 17);
+    }
+  });
+}
+
+function fillCan() {
+  frame({
+    message: 'Three seeds planted! Tap the rain barrel to fill the watering can.',
+    label: 'Fill the can', art: 'barrel.webp', place: 'left',
+    action: () => { soundEffect('water'); waterCrop(0); },
+    draw: () => { drawGarden(-1, 3, 0, 0); figure('can.webp', 53, 17, 23, 25); }
+  });
+}
+
+function waterCrop(index) {
+  const crop = crops[index];
+  frame({
+    message: 'Give the ' + crop.name + ' a drink.',
+    label: 'Water the ' + crop.name, place: crop.position, art: 'can.webp', style: 'garden',
+    action: () => {
+      soundEffect('water');
+      if (index < 2) waterCrop(index + 1);
+      else pickCrop(0);
+    },
+    draw: () => drawGarden(index, 3, index, 0)
+  });
+}
+
+function pickCrop(index) {
+  const crop = crops[index];
+  frame({
+    message: index ? 'Pick the ' + crop.name + ' for our picnic.' : 'Look how they grew! Pick the tomato for our picnic.',
+    label: 'Pick the ' + crop.name, place: crop.position, art: crop.art, symbol: crop.produce, style: 'garden', y: 13,
+    action: () => {
+      soundEffect('pop');
+      if (index < 2) pickCrop(index + 1);
+      else picnic();
+    },
+    draw: () => { drawGarden(index, 3, 3, index); marker(index + ' of 3 picked', 'counter'); }
+  });
+}
+
+function picnic() {
+  frame({
+    message: 'We made a picnic together. Thank you, friend!', label: 'Play again', action: findFrog,
+    draw: () => {
+      figure('shell-look.webp', 17, 24, 30, 67, 'bob');
+      figure('barnaby.webp', 50, 25, 33, 68, 'bob');
+      figure('rascal.webp', 83, 23, 30, 66, 'bob');
+      marker('🧺', 'symbol', 50, 15, 30);
+      marker('Picnic ready!', 'counter');
+    }
+  });
+  chapterTitle.textContent = 'Picnic Together';
+}
+
+const startChapter = { pond: findFrog, cabin: openLunch, garden: openGarden };
+chapterButtons.forEach(button => button.addEventListener('click', () => startChapter[button.dataset.chapter]()));
+target.addEventListener('click', () => nextAction());
+listen.addEventListener('click', speak);
+show.addEventListener('click', showHint);
+sound.addEventListener('click', () => {
+  soundOn = !soundOn;
+  sound.textContent = soundOn ? 'Sound on' : 'Sound off';
+  sound.setAttribute('aria-pressed', String(soundOn));
+  if (soundOn && !listen.hidden) speak();
+  if (!soundOn) {
+    croak.pause();
+    audioContext?.suspend().catch(() => {});
+    window.speechSynthesis?.cancel();
+  }
+});
+
+function setExpanded(expanded) {
+  story.classList.toggle('expanded', expanded);
+  document.body.classList.toggle('expanded', expanded);
+  updateFullscreen();
+}
+function updateFullscreen() {
+  const active = document.fullscreenElement === story || story.classList.contains('expanded');
+  fullscreen.textContent = active ? 'Exit full screen' : 'Full screen';
+  fullscreen.setAttribute('aria-pressed', String(active));
+}
+fullscreen.addEventListener('click', async () => {
+  if (document.fullscreenElement === story) { await document.exitFullscreen(); return; }
+  if (story.classList.contains('expanded')) { setExpanded(false); return; }
+  try {
+    if (story.requestFullscreen && document.fullscreenEnabled) { await story.requestFullscreen(); return; }
+  } catch {
+    // Mobile browsers can use the same layout without native fullscreen.
+  }
+  setExpanded(true);
+});
+document.addEventListener('fullscreenchange', updateFullscreen);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && story.classList.contains('expanded')) setExpanded(false);
+});
+welcome();
