@@ -6,6 +6,7 @@ const pictures = document.querySelector('#pictures');
 const target = document.querySelector('#target');
 const targetArt = document.querySelector('#target-art');
 const targetLabel = document.querySelector('#target-label');
+const hopAction = document.querySelector('#hop-action');
 const prompt = document.querySelector('#prompt');
 const listen = document.querySelector('#listen');
 const show = document.querySelector('#show');
@@ -25,9 +26,10 @@ const crops = [
   { name: 'pumpkin', plant: 'plant-2.webp', art: '../pumpkin-patrol/painted/pumpkin.webp', position: 'right', x: 78 }
 ];
 const hopPads = [
-  { place: 'middle', x: 50, y: 15 },
-  { place: 'right', x: 77, y: 28 },
-  { place: 'left', x: 27, y: 20 }
+  { x: 37, y: 13 },
+  { x: 62, y: 24 },
+  { x: 81, y: 40 },
+  { x: 52, y: 54 }
 ];
 const berrySpots = [
   { place: 'left', x: 20 }, { place: 'middle', x: 50 }, { place: 'right', x: 78 }
@@ -84,14 +86,13 @@ function image(file) {
   return element;
 }
 
-function figure(file, x, y, width, height, effect = '', hopDistance) {
+function figure(file, x, y, width, height, effect = '') {
   const art = image(file);
   art.className = 'figure ' + effect;
   art.style.setProperty('--x', x + '%');
   art.style.setProperty('--y', y + '%');
   art.style.setProperty('--w', width + '%');
   art.style.setProperty('--h', height + '%');
-  if (hopDistance !== undefined) art.style.setProperty('--hop-distance', hopDistance + 'cqw');
   pictures.append(art);
 }
 
@@ -108,18 +109,22 @@ function marker(text, className, x = 50, y = 0, width) {
 function showHint() {
   clearTimeout(hintTimer);
   clearTimeout(hintReset);
-  target.classList.remove('guided');
-  void target.offsetWidth;
-  target.classList.add('guided');
-  hintReset = setTimeout(() => target.classList.remove('guided'), 2200);
+  const cue = target.hidden ? hopAction : target;
+  cue.classList.remove('guided');
+  void cue.offsetWidth;
+  cue.classList.add('guided');
+  hintReset = setTimeout(() => cue.classList.remove('guided'), 2200);
 }
 
-function frame({ message, label, action, art, symbol, place = 'center', style = '', y, draw, welcome = false }) {
+function frame({ message, label, action, art, symbol, place = 'center', style = '', y, pad, draw, welcome = false, controlsBelow = false }) {
+  const moveFocus = document.activeElement === target || document.activeElement === hopAction;
+  const showHopAction = Boolean(pad || controlsBelow);
   clearTimeout(hintTimer);
   clearTimeout(hintReset);
   pictures.replaceChildren();
   targetArt.replaceChildren();
   target.classList.remove('guided');
+  hopAction.classList.remove('guided');
   scene.dataset.location = currentChapter;
   scene.setAttribute('aria-label', chapters[currentChapter].location);
   chapterTitle.textContent = welcome ? 'A Picnic with Friends' : chapters[currentChapter].title;
@@ -129,8 +134,20 @@ function frame({ message, label, action, art, symbol, place = 'center', style = 
   });
   target.dataset.place = place;
   target.dataset.art = style;
-  target.style.setProperty('--y', y === undefined ? '8%' : y + '%');
-  if (art) targetArt.append(image(art));
+  scene.toggleAttribute('data-hopping', showHopAction);
+  hopAction.hidden = !showHopAction;
+  hopAction.textContent = showHopAction ? label : '';
+  target.hidden = controlsBelow;
+  target.tabIndex = pad ? -1 : 0;
+  if (pad) target.setAttribute('aria-hidden', 'true');
+  else target.removeAttribute('aria-hidden');
+  target.style.setProperty('--x', pad ? pad.x + '%' : '');
+  target.style.setProperty('--y', (pad?.y ?? y ?? 8) + '%');
+  if (art) {
+    const illustration = image(art);
+    if (pad) illustration.className = 'lily-leaf';
+    targetArt.append(illustration);
+  }
   if (symbol) {
     const icon = document.createElement('span');
     icon.className = 'symbol';
@@ -143,6 +160,10 @@ function frame({ message, label, action, art, symbol, place = 'center', style = 
   listen.hidden = welcome;
   show.hidden = welcome;
   draw?.();
+  if (moveFocus) {
+    const control = showHopAction ? hopAction : target;
+    control.focus({ preventScroll: true });
+  }
   if (!welcome) {
     speak();
     hintTimer = setTimeout(showHint, 5200);
@@ -167,21 +188,50 @@ function findFrog() {
 }
 
 function hop(count) {
-  const pad = hopPads[count];
-  const previous = hopPads[count - 1];
-  const frogX = previous?.x ?? 74;
-  const before = hopPads[count - 2]?.x ?? 74;
   frame({
     message: count ? count + '! Tap the next lily pad.' : 'Peekaboo, Frog! Let’s count three hops.',
-    label: 'Hop ' + (count + 1), art: 'pad.webp', place: pad.place, y: pad.y - 8,
-    action: () => { soundEffect('frog'); if (count === 2) findRascal(); else hop(count + 1); },
+    label: 'Hop ' + (count + 1), art: 'pad.webp', style: 'hop-pad', pad: hopPads[count + 1],
+    action: () => { soundEffect('frog'); if (count === 2) finishHops(); else hop(count + 1); },
     draw: () => {
-      figure('shell-look.webp', 16, 4, 37, 65);
+      figure('shell-look.webp', 14, 7, 25, 58);
       hopPads.forEach((spot, index) => {
-        if (index !== count) figure('pad.webp', spot.x, spot.y, 23, 26);
+        if (index !== count + 1) drawLilyPad(spot, index === count ? hopPads[count - 1] ?? spot : null, index === count);
       });
-      figure('frog.webp', frogX, (previous?.y ?? 20) + 14, 22, 30, count ? 'hop' : 'bob', before - frogX);
       marker(count + ' of 3 hops', 'counter');
+    }
+  });
+}
+
+function drawLilyPad(spot, from, occupied) {
+  const perch = document.createElement('span');
+  perch.className = 'pond-pad';
+  perch.style.setProperty('--x', spot.x + '%');
+  perch.style.setProperty('--y', spot.y + '%');
+  const leaf = image('pad.webp');
+  leaf.className = 'lily-leaf';
+  perch.append(leaf);
+  if (occupied) {
+    const frog = image('frog.webp');
+    frog.className = 'pond-frog';
+    if (from && from !== spot) {
+      frog.classList.add('hopping');
+      frog.style.setProperty('--hop-x', (from.x - spot.x) + 'cqw');
+      frog.style.setProperty('--hop-y', (spot.y - from.y) + 'cqh');
+    }
+    perch.append(frog);
+  }
+  pictures.append(perch);
+}
+
+function finishHops() {
+  frame({
+    message: 'Three hops! Frog made it across.', label: 'Find Rascal', action: findRascal, controlsBelow: true,
+    draw: () => {
+      figure('shell-look.webp', 14, 7, 25, 58);
+      hopPads.forEach((spot, index) => {
+        drawLilyPad(spot, hopPads[2], index === 3);
+      });
+      marker('3 of 3 hops', 'counter');
     }
   });
 }
@@ -202,8 +252,8 @@ function findRascal() {
     },
     draw: () => {
       figure('shell-look.webp', 17, 4, 36, 65);
-      figure('pad.webp', 27, 12, 24, 27);
-      figure('frog.webp', 27, 28, 21, 34, 'hop', hopPads[1].x - 27);
+      scene.setAttribute('data-hopping', '');
+      drawLilyPad({ x: 46, y: 36 }, null, true);
       figure('rascal.webp', 80, 20, 24, 23);
     }
   });
@@ -360,6 +410,7 @@ function picnic() {
 const startChapter = { pond: findFrog, cabin: openLunch, garden: openGarden };
 chapterButtons.forEach(button => button.addEventListener('click', () => startChapter[button.dataset.chapter]()));
 target.addEventListener('click', () => nextAction());
+hopAction.addEventListener('click', () => nextAction());
 listen.addEventListener('click', speak);
 show.addEventListener('click', showHint);
 sound.addEventListener('click', () => {

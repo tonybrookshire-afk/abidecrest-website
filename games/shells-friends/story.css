@@ -45,6 +45,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.85rem); line-height: 1.1; }
 }
 .scene[data-location="cabin"] { background: #c59966 url("cabin.webp") center 60% / cover; }
 .scene[data-location="garden"] { background: #9db561 url("garden.webp") center 61% / cover; }
+.scene[data-hopping] { --pad-width: clamp(56px, min(19cqw, 31cqh), 128px); }
 .scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1; box-shadow: inset 0 -48px 55px #25311144; }
 .pictures { position: absolute; inset: 0; pointer-events: none; }
 .figure, .target { position: absolute; left: var(--x, 50%); bottom: var(--y, 10%); transform: translateX(-50%); }
@@ -77,6 +78,49 @@ h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.85rem); line-height: 1.1; }
 .target[data-art="friend"] .target-art { height: 55cqh; }
 .target[data-art="garden"] .target-art { height: clamp(58px, 26cqh, 130px); }
 .target[data-art="plot"] .target-art { display: block; height: 17cqh; }
+.pond-pad,
+.target[data-art="hop-pad"] {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  width: var(--pad-width);
+  aspect-ratio: 460 / 301;
+  transform: translateX(-50%);
+}
+.target[data-art="hop-pad"] { width: max(56px, var(--pad-width)); min-width: 0; min-height: 44px; padding: 0; }
+.target[data-art="hop-pad"] .target-art { position: absolute; inset: auto 0 0; height: auto; }
+.target[data-art="hop-pad"] .target-art img { height: auto; }
+.target[data-art="hop-pad"] .target-label { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+.lily-leaf {
+  display: block;
+  width: 100%;
+  height: auto;
+  clip-path: polygon(0 100%, 0 0, 28% 0, 28% 26%, 43% 22%, 56% 20%, 69% 22%, 72% 0, 100% 0, 100% 100%);
+}
+.target[data-art="hop-pad"]::before {
+  content: "";
+  position: absolute;
+  inset: 29% -9% -4%;
+  border: 3px solid #ffe99d;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #305b3977;
+}
+.target[data-art="hop-pad"].guided::before { animation: ripple .65s ease-in-out 3 alternate; }
+@keyframes ripple { to { scale: 1.16; border-color: white; } }
+.pond-frog {
+  position: absolute;
+  left: 15%;
+  bottom: 29%;
+  width: 70%;
+  height: auto;
+  filter: drop-shadow(0 3px 1px #2a382c77);
+}
+.pond-frog.hopping { animation: land-on-pad .42s ease-out both; }
+@keyframes land-on-pad {
+  from { translate: var(--hop-x) var(--hop-y); }
+  48% { translate: calc(var(--hop-x) * .5) calc(var(--hop-y) * .5 - 13cqh); }
+  to { translate: 0 0; }
+}
 .target-label {
   position: relative;
   display: grid;
@@ -95,12 +139,12 @@ h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.85rem); line-height: 1.1; }
   box-shadow: 0 4px 0 #6d491c;
 }
 .target[data-art="cover"] .target-label { padding-inline: 24px; font-size: 1.18rem; }
-.target.guided .target-label { outline: 4px solid #fff; outline-offset: 3px; animation: guide .6s ease-in-out 3 alternate; }
+.hop-action { flex: 0 0 auto; min-width: 94px; margin-bottom: 4px; }
+.hop-action:active { translate: 0 2px; }
+.target.guided .target-label, .hop-action.guided { outline: 4px solid #fff; outline-offset: 3px; animation: guide .6s ease-in-out 3 alternate; }
 @keyframes guide { to { translate: 0 -6px; } }
 .target-art .symbol { line-height: 1; font-size: clamp(2.7rem, 19cqh, 6rem); filter: drop-shadow(0 4px 4px #2a382c88); }
-.figure.hop { animation: hop .44s ease-out both; }
 .figure.bob { animation: bob .4s ease-out both; }
-@keyframes hop { from { translate: var(--hop-distance, -28cqw) -6cqh; } 48% { translate: calc(var(--hop-distance, -28cqw) / 2) -19cqh; } to { translate: 0 0; } }
 @keyframes bob { 50% { translate: 0 -8%; rotate: -4deg; } }
 .figure.counter {
   left: 10px; bottom: auto; top: 9px; width: max-content; height: auto; transform: none;
@@ -132,6 +176,8 @@ h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.85rem); line-height: 1.1; }
   .chapters img { width: 19px; }
   .story-controls { flex-wrap: wrap; gap: 3px; }
   .help { margin-left: auto; }
+  .scene[data-hopping] { height: clamp(215px, 46svh, 415px); background-position: left 56%; }
+  .story-controls:has(.hop-action:not([hidden])) #prompt { order: 1; flex-basis: 100%; padding-top: 3px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #story { padding-block: 4px; }
@@ -140,6 +186,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.85rem); line-height: 1.1; }
   .book-heading { padding-bottom: 4px; }
   .chapters { margin-bottom: 5px; }
   .scene { height: clamp(155px, calc(100svh - 157px), 340px); }
+  .scene[data-hopping] { height: clamp(140px, calc(100svh - 176px), 340px); }
   .story-controls { min-height: 46px; padding-top: 3px; }
   .target-label { min-height: 44px; }
 }
