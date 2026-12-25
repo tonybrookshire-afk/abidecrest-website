@@ -239,7 +239,7 @@
   @keyframes ready { 50% { transform: translateY(-4px); } }
   .train.ready:hover { background: #fffd; }
   .train:focus-visible { outline-offset: -3px; }
-  .train.departing { animation: depart 1.3s ease-in both; }
+  .train.departing { animation: depart 2.6s ease-in both; }
   .train.departed { visibility: hidden; }
   @keyframes depart { to { transform: translateX(max(55vw, 52rem)); } }
   .car {
@@ -280,7 +280,7 @@
   }
   .wheel.left { left: .34em; }
   .wheel.right { right: .34em; }
-  .departing .wheel { animation: spin .28s linear infinite; }
+  .departing .wheel { animation: spin .56s linear infinite; }
   @keyframes spin { to { transform: rotate(1turn); } }
   .engine {
     --car: #648ee3;
@@ -587,7 +587,7 @@
       prompt.textContent = 'Your train is on its way!';
       replay.hidden = false;
       if (moveFocus) replay.focus({ preventScroll: true });
-    }, reduceMotion.matches ? 450 : 1550);
+    }, reduceMotion.matches ? 450 : 2850);
   }
 
   listen.addEventListener('click', sayPrompt);
