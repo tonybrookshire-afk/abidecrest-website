@@ -202,6 +202,7 @@
     overflow: hidden;
     position: relative;
     isolation: isolate;
+    container-type: inline-size;
   }
   .track::after {
     content: "";
@@ -219,6 +220,7 @@
     align-items: end;
     gap: .48em;
     font-size: var(--scale);
+    font-size: min(var(--scale), calc(100cqw / var(--train-width, 20)));
     padding: .6em .9em 1.12em;
     min-height: 6.4em;
     width: max-content;
@@ -304,6 +306,29 @@
     background: #d8f5ff;
   }
   .chimney { position: absolute; right: .8em; bottom: 2.48em; width: .72em; height: .83em; background: #425fa4; border-radius: .17em .17em 0 0; }
+  .steam {
+    display: none;
+    position: absolute;
+    right: .8em;
+    bottom: 3.15em;
+    width: 1.12em;
+    height: .8em;
+    pointer-events: none;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: -.36em .05em 0 -.04em #fff, .28em -.22em 0 -.06em #fff,
+      0 .04em .14em #69829b4d;
+  }
+  .departing .steam {
+    display: block;
+    animation: puff .88s ease-out both;
+  }
+  .departing .steam + .steam { animation-delay: .34s; }
+  @keyframes puff {
+    0% { transform: scale(.35); opacity: 0; }
+    18% { opacity: .95; }
+    100% { transform: translate(-2.5em, -2.1em) scale(1.75); opacity: 0; }
+  }
   .stage-action { margin: 14px 0 5px; min-height: 52px; font-size: 1.15rem; }
   .modes { background: #f0f8e2; }
   @media (max-width: 420px) {
@@ -324,6 +349,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    .train.departing, .departing .steam { animation: none; }
+    .departing .steam + .steam { display: none; }
   }
 </style>
 </head>
@@ -354,9 +381,14 @@
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
           <span class="car empty" aria-hidden="true"><span class="piece" hidden></span><span class="wheel left"></span><span class="wheel right"></span></span>
-          <span class="car engine" aria-hidden="true"><span class="cab"></span><span class="chimney"></span><span class="wheel left"></span><span class="wheel right"></span></span>
+          <span class="car engine" aria-hidden="true">
+            <span class="cab"></span><span class="chimney"></span>
+            <span class="steam"></span><span class="steam"></span>
+            <span class="wheel left"></span><span class="wheel right"></span>
+          </span>
         </button>
       </div>
+      <audio id="whistle" preload="auto" src="./prompts/train-whistle.mp3"></audio>
       <button class="listen stage-action" id="drive" type="button" hidden>Go, train!</button>
       <button class="listen stage-action" id="replay" type="button" hidden>Play Again</button>
     </section>
@@ -387,6 +419,7 @@
   const feedback = document.querySelector('#feedback');
   const train = document.querySelector('#train');
   const wagons = [...train.querySelectorAll('.car.empty')].reverse();
+  const whistle = document.querySelector('#whistle');
   const drive = document.querySelector('#drive');
   const replay = document.querySelector('#replay');
   const game = document.querySelector('#game');
@@ -404,8 +437,7 @@
   let lastTarget;
   let nextTimer;
   let hintTimer;
-  let firstPosition;
-  let firstTwoMatched;
+  let switchedSides;
   let attempts = 0;
   let pieces = 0;
 
@@ -454,18 +486,17 @@
 
     lastTarget = correct;
     // Switch at least once during a train, while keeping other positions unpredictable.
-    rightIndex = pieces === wagons.length - 1 && firstTwoMatched
-      ? 1 - rightIndex
+    const previousIndex = rightIndex;
+    rightIndex = pieces === wagons.length - 1 && !switchedSides
+      ? 1 - previousIndex
       : Math.floor(Math.random() * cards.length);
-    if (pieces === 0) firstPosition = rightIndex;
-    if (pieces === 1) firstTwoMatched = rightIndex === firstPosition;
+    if (pieces > 0 && rightIndex !== previousIndex) switchedSides = true;
 
     const answer = mode === 'shapes' ? shape : mode === 'colors' ? color + ' one' : color + ' ' + shape;
     const label = document.createElement('span');
     label.className = 'target';
     label.textContent = answer;
     prompt.replaceChildren('Tap the ', label);
-    // Refresh the prompt in browsers that cached the original voice.
     audio.src = './prompts/' + answer.replaceAll(' ', '-') + '.mp3?v=2';
 
     cards.forEach((card, index) => {
@@ -489,10 +520,13 @@
     mode = nextMode;
     pieces = 0;
     lastTarget = null;
-    firstTwoMatched = false;
+    switchedSides = false;
+    whistle.pause();
     train.className = 'train';
     train.disabled = true;
-    train.setAttribute('aria-label', 'Shape train, 0 of 3 pieces');
+    // Account for the engine, gaps, and button padding when fitting the train to its track.
+    train.style.setProperty('--train-width', 6.5 + wagons.length * 4.5);
+    train.setAttribute('aria-label', 'Shape train, 0 of ' + wagons.length + ' pieces');
     wagons.forEach(wagon => {
       wagon.classList.add('empty');
       wagon.classList.remove('arriving');
@@ -543,19 +577,27 @@
     train.classList.add('departing');
     drive.hidden = true;
     prompt.textContent = 'All aboard!';
+    whistle.currentTime = 0;
+    whistle.play().catch(() => {
+      // The visual departure works even if the browser blocks audio playback.
+    });
     nextTimer = setTimeout(() => {
       phase = 'done';
       train.classList.add('departed');
       prompt.textContent = 'Your train is on its way!';
       replay.hidden = false;
       if (moveFocus) replay.focus({ preventScroll: true });
-    }, reduceMotion.matches ? 0 : 1350);
+    }, reduceMotion.matches ? 450 : 1550);
   }
 
   listen.addEventListener('click', sayPrompt);
   train.addEventListener('click', sendTrain);
   drive.addEventListener('click', sendTrain);
   replay.addEventListener('click', () => {
+    if (phase !== 'done') return;
+    const newWagon = wagons.at(-1).cloneNode(true);
+    train.prepend(newWagon);
+    wagons.push(newWagon);
     const nextMode = modeOrder[Math.min(modeOrder.indexOf(mode) + 1, modeOrder.length - 1)];
     startRound(manualMode ? mode : nextMode);
     listen.focus({ preventScroll: true });
