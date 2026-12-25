@@ -345,7 +345,12 @@ function picnic() {
       figure('shell-look.webp', 17, 24, 30, 67, 'bob');
       figure('barnaby.webp', 50, 25, 33, 68, 'bob');
       figure('rascal.webp', 83, 23, 30, 66, 'bob');
-      marker('🧺', 'symbol', 50, 15, 30);
+      marker('', 'picnic-blanket', 50, 20);
+      figure('lunch-1.webp', 30, 25, 19, 18);
+      marker('🫐', 'symbol picnic-food', 44, 28, 10);
+      marker('🍅', 'symbol picnic-food', 54, 25, 10);
+      marker('🌽', 'symbol picnic-food', 63, 28, 10);
+      figure(crops[2].art, 72, 24, 11, 17);
       marker('Picnic ready!', 'counter');
     }
   });
