@@ -35,22 +35,63 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 .page-footer dl { display:flex; flex-wrap:wrap; gap:10px 22px; margin:0 }
 .page-footer dt { font-size:.85rem; color:#d8e4f1 }
 .page-footer dd { margin:4px 0 0; font-size:1.25rem; font-weight:750; font-variant-numeric:tabular-nums }
+.play-modes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px }
+.play-modes button[aria-pressed="false"], #trail-hint { background:#20314a; color:#f6f7fc }
+.trail-scene { position:relative; isolation:isolate; display:grid; grid-template-columns:100px 1fr; gap:14px;
+  align-items:center; overflow:hidden; border:1px solid #587868; border-radius:18px; min-height:114px;
+  padding:12px 16px; background:linear-gradient(150deg,#183241,#294d4a 55%,#3a624d); }
+.trail-scene::before { content:""; position:absolute; z-index:-1; inset:0; opacity:.14;
+  background:center 55% / cover url("../games/shells-friends/pond.webp"); }
+.trail-scene[data-complete="true"] { background:linear-gradient(145deg,#234e49,#526e38 65%,#8d6935) }
+.trail-scene[data-stop="1"]::before { background-image:url("../games/shells-friends/garden.webp") }
+.trail-scene[data-complete="true"]::before { opacity:.32 }
+.trail-shell { width:100%; height:94px; object-fit:contain }
+.trail-scene h2 { font-size:clamp(1.2rem,4.8vw,1.8rem); margin:0 0 4px }
+.trail-scene p { margin:0; color:#f5f0d8 }
+.trail-lights { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.trail-light { width:14px; height:16px; border-radius:4px; background:#1e3434; border:1px solid #adc4ae }
+.trail-light.lit { background:#ffda79; border-color:#ffe5a1; box-shadow:0 0 10px #ffcc60 }
+.trail-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:9px 0 }
+.trail-tools small { flex-basis:100%; color:#d8e4f1 }
+.trail-tools #sound { margin-left:auto }
+.trail-board { height:clamp(280px,46svh,490px) }
+@media (max-width:550px) {
+  .trail-scene { grid-template-columns:67px 1fr; gap:7px 11px; min-height:99px; padding:9px 11px }
+  .trail-shell { height:73px }
+}
 </style>
 </head>
 <body>
 <main>
 <header><a href="../">← AbideCrest Media</a></header>
 <h1>Letter Trails</h1>
-<p>Drag a lowercase letter to the open end of the line that leads to its uppercase match.</p>
-<div class="controls">
+<div class="play-modes" aria-label="Game mode">
+  <button type="button" id="trail-mode" aria-pressed="true">Lantern Trail</button>
+  <button type="button" id="challenge-mode" aria-pressed="false">Challenge</button>
+</div>
+<section class="trail-scene" id="trail-scene" aria-labelledby="trail-title">
+  <img class="trail-shell" id="trail-shell" src="../games/shells-friends/shell-point.webp" alt="Shell the turtle" width="100" height="94">
+  <div>
+    <h2 id="trail-title"></h2>
+    <p id="trail-guide"></p>
+    <div id="trail-lights" class="trail-lights" aria-hidden="true"></div>
+  </div>
+</section>
+<div class="trail-tools" id="trail-tools">
+  <button type="button" id="trail-hint">Show a Hint</button>
+  <button type="button" id="next-trail" hidden>Next Trail</button>
+  <button type="button" id="sound" aria-pressed="true">Sound</button>
+  <small id="trail-instructions">Tap a little letter, then tap the end of its trail. You can also drag it.</small>
+</div>
+<p id="challenge-guide" hidden>Drag a lowercase letter to the open end of the line that leads to its uppercase match.</p>
+<div class="controls" id="challenge-controls" hidden>
   <label>Board style <select id="theme"><option>Classic</option><option>Rainbow</option><option>Space</option><option>Notebook</option></select></label>
   <label>Difficulty <select id="level"><option>Easy</option><option>Normal</option><option selected>Challenge</option></select></label>
   <label id="line-control">Lines <input id="lines" type="number" min="7" max="21" value="7" inputmode="numeric"></label>
   <label id="variable-control"><input id="variable-lines" type="checkbox"> Variable lines (7–21)</label>
   <button type="button" id="new">New Board</button>
-  <button type="button" id="sound" aria-pressed="true">Sound</button>
 </div>
-<div id="timer-controls" class="timer-controls">
+<div id="timer-controls" class="timer-controls" hidden>
   <label><input type="checkbox" id="timed"> Timed Challenge</label>
   <label id="time-control" hidden>Time limit (seconds)
     <input id="time-limit" type="number" min="1" max="180" step="0.1" placeholder="30" inputmode="decimal" aria-describedby="time-help">
@@ -96,6 +137,30 @@ const timeControl = document.querySelector("#time-control");
 const timeLimit = document.querySelector("#time-limit");
 const timeHelp = document.querySelector("#time-help");
 const countdown = document.querySelector("#countdown");
+const trailMode = document.querySelector("#trail-mode");
+const challengeMode = document.querySelector("#challenge-mode");
+const trailScene = document.querySelector("#trail-scene");
+const trailTitle = document.querySelector("#trail-title");
+const trailShell = document.querySelector("#trail-shell");
+const trailGuide = document.querySelector("#trail-guide");
+const trailLights = document.querySelector("#trail-lights");
+const trailHint = document.querySelector("#trail-hint");
+const trailInstructions = document.querySelector("#trail-instructions");
+const nextTrail = document.querySelector("#next-trail");
+const challengeGuide = document.querySelector("#challenge-guide");
+const challengeControls = document.querySelector("#challenge-controls");
+const stops = [
+  { name:"Lantern Bridge", letters:"MAS", exits:[0, 1, 2], reward:"The lanterns are lit. The bridge is open!" },
+  { name:"Firefly Meadow", letters:"BCDFT", exits:[1, 0, 2, 3, 4], reward:"The fireflies are out! Shell can see the way to camp." },
+  { name:"Shell’s Campsite", letters:"GPBRN", exits:[1, 0, 2, 4, 3], reward:"You lit the way to camp. Shell made it!" }
+];
+const lanternPalette = { paper:"#f8f4de", line:"#738474", chip:"#fffdf1", ink:"#183b31" };
+let adventure = true;
+let stopIndex = 0;
+let selectedTile = null;
+let guideRoute = null;
+let guideSteps = 0;
+let misses = 0;
 const palettes = {
   Classic: { paper:"#fcfbf5", line:"#7d8999", chip:"#fff", ink:"#192b42" },
   Rainbow: { paper:"#fff3fc", line:"#948397", chip:"#fff", ink:"#412446" },
@@ -114,7 +179,7 @@ const spaceLetterColors = [
 ];
 
 function letterColor(route) {
-  const colors = theme.value === "Space" ? spaceLetterColors : letterColors;
+  const colors = !adventure && theme.value === "Space" ? spaceLetterColors : letterColors;
   return colors[route.colorIndex];
 }
 const steps = 160;
@@ -195,7 +260,12 @@ function shuffle(items) {
 }
 
 function makeBoard() {
+  if (adventure) {
+    makeTrailBoard();
+    return;
+  }
   boardStarted = false;
+  selectedTile = null;
   const difficulty = level.value;
   const challenge = difficulty === "Challenge";
   const minimum = defaultCounts[difficulty];
@@ -244,6 +314,68 @@ function makeBoard() {
   resetClock(challenge);
   layout();
   status.textContent = "0 of " + count + " letters matched.";
+}
+
+function makeTrailBoard() {
+  const stop = stops[stopIndex];
+  boardStarted = false;
+  selectedTile = null;
+  misses = 0;
+  routes = [...stop.letters].map((letter, index) => ({
+    letter, exit:stop.exits[index], colorIndex:index, done:false, bend:index % 2 ? .30 : -.30
+  }));
+  tiles = routes.map(route => ({ route }));
+  shuffle(tiles);
+  guideRoute = stopIndex === 0 ? routes[0] : null;
+  guideSteps = guideRoute ? 1 : 0;
+  stopFireworks();
+  stopSounds();
+  resetClock(false);
+  board.classList.remove("dense-board");
+  trailScene.dataset.complete = "false";
+  trailScene.dataset.stop = stopIndex;
+  trailShell.src = "../games/shells-friends/shell-point.webp";
+  trailTitle.textContent = stop.name;
+  trailGuide.textContent = stopIndex === 0
+    ? "Shell says, “Find big M. Follow its line, then bring little m to the end.”"
+    : "Follow each trail to light the way for Shell.";
+  trailLights.replaceChildren(...routes.map(() => {
+    const light = document.createElement("span");
+    light.className = "trail-light";
+    return light;
+  }));
+  nextTrail.hidden = true;
+  trailHint.hidden = false;
+  trailHint.disabled = false;
+  trailInstructions.hidden = false;
+  status.textContent = "0 of " + routes.length + " lanterns lit.";
+  layout();
+}
+
+function showTrailHint() {
+  const route = selectedTile?.route ?? (guideRoute?.done === false ? guideRoute : routes.find(item => !item.done));
+  if (!route) return;
+  guideSteps = guideRoute === route ? Math.min(2, guideSteps + 1) : 1;
+  guideRoute = route;
+  const small = route.letter.toLowerCase();
+  status.textContent = guideSteps === 1
+    ? "Look for big " + route.letter + "."
+    : "Follow the highlighted part of the trail from big " + route.letter + ". Bring little " + small + " to the open end.";
+  draw();
+}
+
+function setMode(useAdventure) {
+  if (adventure === useAdventure) return;
+  adventure = useAdventure;
+  trailMode.setAttribute("aria-pressed", String(adventure));
+  challengeMode.setAttribute("aria-pressed", String(!adventure));
+  trailScene.hidden = !adventure;
+  challengeGuide.hidden = adventure;
+  challengeControls.hidden = adventure;
+  board.classList.toggle("trail-board", adventure);
+  trailHint.hidden = trailInstructions.hidden = !adventure;
+  nextTrail.hidden = true;
+  makeBoard();
 }
 
 function updateCountdown(milliseconds) {
@@ -301,7 +433,7 @@ function layout() {
   const lane = (width - inset * 2) / routes.length;
   const endpointRows = routes.length > 16 ? 3 : routes.length > 8 ? 2 : 1;
   const rowGap = endpointRows === 3 ? 37 : 44;
-  radius = Math.min(20, lane * (endpointRows === 3 ? .93 : endpointRows === 2 ? .84 : .46));
+  radius = Math.min(adventure ? 22 : 20, lane * (endpointRows === 3 ? .93 : endpointRows === 2 ? .84 : .46));
   const columns = trayColumns();
   const trayHeight = 57 + (Math.ceil(tiles.length / columns) - 1) * 47;
   const trayTop = height - trayHeight;
@@ -345,6 +477,7 @@ function stroke(points, from, to, color, weight) {
 function artwork(palette) {
   ctx.fillStyle = palette.paper;
   ctx.fillRect(0, 0, width, height);
+  if (adventure) return;
   if (theme.value === "Notebook") {
     ctx.fillStyle = "#e9deca";
     for (let y = 20; y < height; y += 22) ctx.fillRect(0, y, width, 1);
@@ -378,11 +511,11 @@ function trayColumns() {
 }
 
 function tileRadius() {
-  return Math.min(19, width / trayColumns() * .43);
+  return Math.min(adventure ? 22 : 19, width / trayColumns() * .43);
 }
 
 function draw() {
-  const palette = palettes[theme.value];
+  const palette = adventure ? lanternPalette : palettes[theme.value];
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   artwork(palette);
   const divider = tiles[0].point.y - 28;
@@ -390,6 +523,9 @@ function draw() {
   ctx.fillRect(0, divider, width, 1);
 
   for (const route of routes) stroke(route.points, 0, steps, palette.line, 2);
+  if (adventure && guideRoute && !guideRoute.done && guideSteps === 2) {
+    stroke(guideRoute.points, 0, Math.round(steps * .43), "#9b620d", 6);
+  }
   routes.forEach(route => {
     if (!route.done) return;
     const color = letterColor(route);
@@ -401,18 +537,30 @@ function draw() {
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const hovered = drag && findTarget(drag.point);
+  const hovered = drag?.moved && findTarget(drag.point);
   for (const route of routes) {
     const color = letterColor(route);
+    if (adventure && route === guideRoute && !route.done) {
+      ctx.beginPath();
+      ctx.arc(route.points[0].x, route.points[0].y, radius + 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#f5d479";
+      ctx.fill();
+    }
     chip(route.points[0], route.letter, radius, palette, color);
     const targetBorder = route.done ? color : hovered === route ? palette.ink : palette.line;
     chip(route.points[steps], route.done ? route.letter.toLowerCase() : "", radius, palette, targetBorder, route.done);
   }
   for (const tile of tiles) {
-    if (tile === drag?.tile || tile.route.done) continue;
+    if (tile.route.done || (tile === drag?.tile && drag.moved)) continue;
+    if (adventure && tile === selectedTile) {
+      ctx.beginPath();
+      ctx.arc(tile.point.x, tile.point.y, tileRadius() + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#f5d479";
+      ctx.fill();
+    }
     chip(tile.point, tile.route.letter.toLowerCase(), tileRadius(), palette, letterColor(tile.route));
   }
-  if (drag) chip(drag.point, drag.tile.route.letter.toLowerCase(), tileRadius(), palette, letterColor(drag.tile.route));
+  if (drag?.moved) chip(drag.point, drag.tile.route.letter.toLowerCase(), tileRadius(), palette, letterColor(drag.tile.route));
   for (const spark of sparks) {
     ctx.globalAlpha = spark.opacity;
     ctx.fillStyle = spark.color;
@@ -704,39 +852,34 @@ function findTarget(point) {
   return target;
 }
 
-board.addEventListener("pointerdown", event => {
-  if (drag || event.button !== 0 || !clockAllowsPlay()) return;
-  const point = position(event);
-  const tile = tiles.find(item => !item.route.done && distance(point, item.point) <= tileRadius() + 2);
-  if (!tile) return;
-  board.setPointerCapture(event.pointerId);
-  startClock();
-  if (!boardStarted) {
-    boardStarted = true;
-    recordStat("games");
-  }
-  drag = {id:event.pointerId, tile, point};
-  draw();
-});
-
-board.addEventListener("pointermove", event => {
-  if (drag?.id !== event.pointerId || !clockAllowsPlay()) return;
-  drag.point = position(event);
-  draw();
-});
-
-board.addEventListener("pointerup", event => {
-  if (drag?.id !== event.pointerId || !clockAllowsPlay()) return;
-  const { tile } = drag;
-  drag = null;
-  const target = findTarget(position(event));
+function matchTile(tile, target) {
   if (target === tile.route && !target.done) {
     target.done = true;
     recordStat("matches");
     const done = routes.filter(route => route.done).length;
-    status.textContent = done === routes.length ? "Board complete! You matched every letter."
+    const complete = done === routes.length;
+    status.textContent = complete ? "Board complete! You matched every letter."
       : target.letter + " matches " + tile.route.letter.toLowerCase() + ". " + done + " of " + routes.length + " matched.";
-    if (done === routes.length) {
+    if (adventure) {
+      selectedTile = null;
+      misses = 0;
+      if (guideRoute === target) {
+        guideRoute = null;
+        guideSteps = 0;
+        if (stopIndex === 0) trailGuide.textContent = "Keep matching to light the bridge for Shell.";
+      }
+      trailLights.children[done - 1].classList.add("lit");
+      if (complete) {
+        trailScene.dataset.complete = "true";
+        trailShell.src = "../games/shells-friends/shell-look.webp";
+        trailGuide.textContent = stops[stopIndex].reward;
+        status.textContent = stops[stopIndex].reward;
+        trailHint.disabled = true;
+        nextTrail.textContent = stopIndex === stops.length - 1 ? "Play Again" : "Next Trail";
+        nextTrail.hidden = false;
+      }
+      matchChime();
+    } else if (complete) {
       stopClock();
       celebrate();
     } else {
@@ -744,6 +887,56 @@ board.addEventListener("pointerup", event => {
     }
   } else if (target) {
     status.textContent = "Try another line for " + tile.route.letter.toLowerCase() + ".";
+    if (adventure && ++misses % 2 === 0) {
+      selectedTile = tile;
+      showTrailHint();
+    }
+  }
+}
+
+board.addEventListener("pointerdown", event => {
+  if (drag || event.button !== 0 || !clockAllowsPlay()) return;
+  const point = position(event);
+  const tile = tiles.find(item => !item.route.done && distance(point, item.point) <= tileRadius() + 2);
+  if (!tile && (!adventure || !selectedTile || !findTarget(point))) return;
+  board.setPointerCapture(event.pointerId);
+  startClock();
+  if (!boardStarted) {
+    boardStarted = true;
+    recordStat("games");
+  }
+  drag = { id:event.pointerId, tile:tile ?? selectedTile, point, origin:point, fromTile:Boolean(tile), moved:!adventure };
+  draw();
+});
+
+board.addEventListener("pointermove", event => {
+  if (drag?.id !== event.pointerId || !clockAllowsPlay()) return;
+  drag.point = position(event);
+  if (drag.fromTile && distance(drag.point, drag.origin) > 8) drag.moved = true;
+  draw();
+});
+
+board.addEventListener("pointerup", event => {
+  if (drag?.id !== event.pointerId || !clockAllowsPlay()) return;
+  const { tile, origin, fromTile, moved } = drag;
+  drag = null;
+  const point = position(event);
+  if (adventure && fromTile && !moved && distance(point, origin) <= 8) {
+    if (selectedTile !== tile) {
+      misses = 0;
+      if (guideRoute !== tile.route) {
+        guideRoute = null;
+        guideSteps = 0;
+      }
+    }
+    selectedTile = tile;
+    status.textContent = "Little " + tile.route.letter.toLowerCase() + " is ready. Tap its trail’s open end.";
+  } else {
+    if (adventure && fromTile && selectedTile !== tile) {
+      selectedTile = tile;
+      misses = 0;
+    }
+    matchTile(tile, findTarget(point));
   }
   draw();
 });
@@ -756,6 +949,14 @@ function cancel(event) {
 
 board.addEventListener("pointercancel", cancel);
 board.addEventListener("lostpointercapture", cancel);
+trailMode.addEventListener("click", () => setMode(true));
+challengeMode.addEventListener("click", () => setMode(false));
+trailHint.addEventListener("click", showTrailHint);
+nextTrail.addEventListener("click", () => {
+  stopIndex = (stopIndex + 1) % stops.length;
+  makeTrailBoard();
+  trailHint.focus({ preventScroll:true });
+});
 document.querySelector("#new").addEventListener("click", makeBoard);
 level.addEventListener("change", makeBoard);
 lines.addEventListener("change", () => {
@@ -778,6 +979,7 @@ timeLimit.addEventListener("change", () => {
 });
 theme.addEventListener("change", draw);
 recordStat("views");
+board.classList.add("trail-board");
 makeBoard();
 new ResizeObserver(layout).observe(board);
 </script>
