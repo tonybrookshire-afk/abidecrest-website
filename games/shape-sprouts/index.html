@@ -445,11 +445,18 @@
     width: clamp(12px, 3vw, 32px);
     animation: cargo-land .45s ease-out both;
   }
-  @keyframes cargo-land { from { transform: translateY(1.4em) scale(.65); opacity: 0; } }
+  @keyframes cargo-land { from { transform: translateY(-.85em) scale(.82); opacity: 0; } }
   .train.pond-arrival { animation: arrive .55s ease-out both; }
   @keyframes arrive { from { transform: translateX(-65vw); } }
-  .train.unloading .piece { animation: unload-cargo .48s ease-in both; }
-  @keyframes unload-cargo { to { transform: translateY(-1.15em) scale(.65); opacity: 0; } }
+  .train.unloading .piece { animation: unload-cargo 2.82s ease-in-out both; }
+  @keyframes unload-cargo {
+    0%, 12% { transform: translateY(0); opacity: 1; }
+    18% { transform: translateY(-.08em) rotate(-4deg); }
+    24% { transform: translateY(-.2em) rotate(3deg); }
+    63% { transform: translateY(-1.05em) scale(.94); opacity: 1; }
+    82% { transform: translate(.32em, -1.15em) scale(.84); opacity: 1; }
+    100% { transform: translate(.65em, -.6em) scale(.73); opacity: 0; }
+  }
   .stage-action { margin: 14px 0 5px; min-height: 52px; font-size: 1.15rem; }
   .route-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
   .route-actions .alternate { background: #fff; color: var(--purple); box-shadow: 0 4px 0 #c5adc9; }
@@ -532,7 +539,7 @@
         </button>
       </div>
       <audio id="whistle" preload="auto" src="./prompts/train-whistle.mp3"></audio>
-      <audio id="unload-sound" preload="auto" src="./prompts/train-unload.mp3"></audio>
+      <audio id="unload-sound" preload="auto" src="./prompts/train-crane-unload.mp3"></audio>
       <button class="listen stage-action" id="drive" type="button" hidden>Go, train!</button>
       <button class="listen stage-action" id="unload" type="button" hidden>Unload the Train</button>
       <div class="route-actions" id="route-actions" hidden>
@@ -800,6 +807,7 @@
     train.classList.replace('ready', 'unloading');
     train.disabled = true;
     train.setAttribute('aria-label', 'Unloading the shape train');
+    prompt.textContent = 'The crane is lifting the shapes!';
     unload.hidden = true;
     unloadSound.currentTime = 0;
     unloadSound.play().catch(() => {
@@ -817,17 +825,20 @@
       pondCargo.replaceChildren(...cargo);
       pondCargo.hidden = false;
       pond.classList.add('delivered');
-      pondShell.src = shellSmile;
-      pondShell.alt = 'Shell the turtle thanking you for the delivery';
-      pondShell.classList.add('thanks');
-      train.classList.remove('unloading');
-      train.setAttribute('aria-label', 'Unloaded shape train');
-      phase = 'done';
-      prompt.textContent = 'Shell says, “Thank you!”';
-      alternate.textContent = stops[stop].next;
-      routeActions.hidden = false;
-      if (moveFocus) replay.focus({ preventScroll: true });
-    }, reduceMotion.matches ? 0 : 490);
+      prompt.textContent = 'The shapes are down!';
+      nextTimer = setTimeout(() => {
+        pondShell.src = shellSmile;
+        pondShell.alt = 'Shell the turtle thanking you for the delivery';
+        pondShell.classList.add('thanks');
+        train.classList.remove('unloading');
+        train.setAttribute('aria-label', 'Unloaded shape train');
+        phase = 'done';
+        prompt.textContent = 'Shell says, “Thank you!”';
+        alternate.textContent = stops[stop].next;
+        routeActions.hidden = false;
+        if (moveFocus) replay.focus({ preventScroll: true });
+      }, 1300);
+    }, 2820);
   }
 
   listen.addEventListener('click', () => {
