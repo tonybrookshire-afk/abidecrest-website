@@ -201,7 +201,7 @@
     transform: rotate(7deg);
   }
   .hills::after { left: auto; right: -17%; top: 56%; background: #c9e7b2; transform: rotate(-8deg); }
-  .stage { width: min(100%, 52rem); text-align: center; }
+  .stage { width: min(100%, 52rem); text-align: center; position: relative; isolation: isolate; }
   .stage:has(.train.ready) { margin-top: 16px; }
   .track {
     display: grid;
@@ -348,7 +348,7 @@
     box-shadow: 0 5px 0 #57987a45;
   }
   .pond-scene.garden { background-image: url("../shells-friends/garden.webp"); }
-  .garden-plant { position: absolute; right: 12%; bottom: 3%; width: clamp(42px, 15%, 112px); }
+  .garden-plant { position: absolute; right: 35%; bottom: 27%; width: clamp(30px, 10%, 85px); }
   .pond-scene.delivered .garden-plant { animation: shell-cheer .6s ease; }
   .pond-shell {
     position: absolute;
@@ -363,8 +363,8 @@
   @keyframes shell-cheer { 45% { transform: translateY(-8%) rotate(-4deg); } }
   .duck-friend {
     position: absolute;
-    right: 14%;
-    bottom: 23%;
+    right: 42%;
+    bottom: 31%;
     width: 3em;
     height: 2.3em;
     font-size: clamp(.8rem, 2.8vw, 1.55rem);
@@ -445,18 +445,63 @@
     width: clamp(12px, 3vw, 32px);
     animation: cargo-land .45s ease-out both;
   }
+  .crane-base {
+    position: absolute;
+    right: 2%;
+    bottom: 5%;
+    height: 77%;
+    width: auto;
+    max-width: 45%;
+    aspect-ratio: 1.34;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 2px #25372665);
+  }
+  .crane-rig { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .crane-boom, .crane-cable, .crane-hook, .cargo-sling { position: absolute; top: 0; left: 0; }
+  .crane-boom {
+    height: clamp(8px, 1.6vw, 16px);
+    border: 2px solid #92521f;
+    border-radius: 10px;
+    background: linear-gradient(#ffe286 0 25%, #ffbe39 25% 64%, #d68a24 64%);
+    transform-origin: left center;
+  }
+  .crane-boom::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: -2px;
+    bottom: -2px;
+    width: 21%;
+    border-radius: 0 9px 9px 0;
+    background: repeating-linear-gradient(135deg, #7c531e 0 4px, #faca4b 4px 8px);
+  }
+  .crane-cable { width: 2px; background: #423a32; box-shadow: 1px 0 #fbefcc80; }
+  .crane-hook {
+    width: 14px;
+    height: 13px;
+    border: 3px solid #634a2c;
+    border-top-color: #eabd66;
+    border-right-color: transparent;
+    border-radius: 45%;
+  }
+  .cargo-sling {
+    width: max-content;
+    max-width: 57%;
+    min-width: 44px;
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px;
+    border: 2px solid #ab7440;
+    border-radius: 4px 4px 9px 9px;
+    background: linear-gradient(#fff2c6, #e4ab62);
+    box-shadow: 0 2px 2px #50351c45;
+  }
+  .cargo-sling .piece { width: clamp(10px, 2.8vw, 29px); }
   @keyframes cargo-land { from { transform: translateY(-.85em) scale(.82); opacity: 0; } }
   .train.pond-arrival { animation: arrive .55s ease-out both; }
   @keyframes arrive { from { transform: translateX(-65vw); } }
-  .train.unloading .piece { animation: unload-cargo 2.82s ease-in-out both; }
-  @keyframes unload-cargo {
-    0%, 12% { transform: translateY(0); opacity: 1; }
-    18% { transform: translateY(-.08em) rotate(-4deg); }
-    24% { transform: translateY(-.2em) rotate(3deg); }
-    63% { transform: translateY(-1.05em) scale(.94); opacity: 1; }
-    82% { transform: translate(.32em, -1.15em) scale(.84); opacity: 1; }
-    100% { transform: translate(.65em, -.6em) scale(.73); opacity: 0; }
-  }
+  .train.cargo-lifted .piece { visibility: hidden; }
   .stage-action { margin: 14px 0 5px; min-height: 52px; font-size: 1.15rem; }
   .route-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
   .route-actions .alternate { background: #fff; color: var(--purple); box-shadow: 0 4px 0 #c5adc9; }
@@ -524,6 +569,11 @@
         </div>
         <img id="garden-plant" class="garden-plant" src="../shells-friends/plant-2.webp" alt="" hidden loading="lazy">
         <div class="pond-cargo" id="pond-cargo" aria-hidden="true" hidden></div>
+        <img class="crane-base" id="crane-base" src="./rascal-crane.webp" alt="Rascal at the controls of a yellow crane">
+      </div>
+      <div class="crane-rig" id="crane-rig" aria-hidden="true" hidden>
+        <div class="crane-boom"></div><div class="crane-cable"></div><div class="crane-hook"></div>
+        <div class="cargo-sling" hidden></div>
       </div>
       <div class="track">
         <button id="train" class="train" type="button" disabled aria-label="Shape train, 0 of 4 cars filled">
@@ -599,6 +649,16 @@
   const gardenPlant = document.querySelector('#garden-plant');
   const pondShell = document.querySelector('#pond-shell');
   const pondCargo = document.querySelector('#pond-cargo');
+  const stage = pond.parentElement;
+  const craneBase = document.querySelector('#crane-base');
+  const craneDriving = craneBase.getAttribute('src');
+  const craneCheer = new Image();
+  craneCheer.src = './rascal-crane-cheer.webp';
+  const craneRig = document.querySelector('#crane-rig');
+  const [craneBoom, craneCable, craneHook, cargoSling] = craneRig.children;
+  const craneCycle = { pickup:590, raised:1510, aboveDrop:2310, landed:2820, done:4120 };
+  let craneFrame = null;
+  let craneLayout = null;
   const unload = document.querySelector('#unload');
   const shellPoint = pondShell.getAttribute('src');
   const shellSmile = '../shells-friends/shell-look.webp';
@@ -707,6 +767,13 @@
     switchedSides = false;
     whistle.pause();
     unloadSound.pause();
+    if (craneFrame !== null) cancelAnimationFrame(craneFrame);
+    craneFrame = null;
+    craneLayout = null;
+    craneRig.hidden = cargoSling.hidden = true;
+    craneBase.src = craneDriving;
+    craneBase.alt = 'Rascal at the controls of a yellow crane';
+    cargoSling.replaceChildren();
     train.className = 'train';
     train.disabled = true;
     // Account for the engine, gaps, and button padding when fitting the train to its track.
@@ -787,6 +854,8 @@
   function arriveAtStop(moveFocus) {
     phase = 'arriving';
     pond.hidden = false;
+    craneRig.hidden = false;
+    parkCrane();
     prompt.textContent = stops[stop].name;
     train.classList.replace('departing', 'pond-arrival');
     nextTimer = setTimeout(() => {
@@ -800,6 +869,95 @@
     }, reduceMotion.matches ? 0 : 560);
   }
 
+  function measureCrane() {
+    const scene = pond.getBoundingClientRect();
+    const origin = stage.getBoundingClientRect();
+    const base = craneBase.getBoundingClientRect();
+    const cars = wagons.map(wagon => wagon.querySelector('.piece').getBoundingClientRect());
+    const first = cars[0];
+    const last = cars[cars.length - 1];
+    const x = scene.left - origin.left;
+    const y = scene.top - origin.top;
+    return {
+      pivotX: base.left - origin.left + base.width * .21,
+      pivotY: base.top - origin.top + base.height * .47,
+      tipY: y + scene.height * .12,
+      restX: x + scene.width * .55,
+      restY: y + scene.height * .31,
+      pickupX: (Math.min(first.left, last.left) + Math.max(first.right, last.right)) / 2 - origin.left,
+      pickupY: first.top - origin.top - 9,
+      raisedY: y + scene.height * .48,
+      dropX: x + scene.width * .48,
+      dropY: y + scene.height * .74
+    };
+  }
+
+  function drawCrane(layout, x, y) {
+    const dx = x - layout.pivotX;
+    const dy = layout.tipY - layout.pivotY;
+    const transform = (left, top) => `translate(${left}px, ${top}px)`;
+    craneBoom.style.width = Math.hypot(dx, dy) + 'px';
+    craneBoom.style.transform = `${transform(layout.pivotX, layout.pivotY)} translateY(-50%) rotate(${Math.atan2(dy, dx)}rad)`;
+    craneCable.style.height = Math.max(0, y - layout.tipY) + 'px';
+    craneCable.style.transform = transform(x - 1, layout.tipY);
+    craneHook.style.transform = transform(x - 7, y - 2);
+    cargoSling.style.transform = transform(x, y + 9) + ' translateX(-50%)';
+  }
+
+  function parkCrane() {
+    const layout = measureCrane();
+    drawCrane(layout, layout.restX, layout.restY);
+  }
+
+  const craneResize = new ResizeObserver(() => {
+    if (pond.hidden) return;
+    if (craneFrame !== null) {
+      craneLayout = measureCrane();
+    } else {
+      parkCrane();
+    }
+  });
+  craneResize.observe(pond);
+  craneResize.observe(craneBase);
+
+  function startCraneLift(cargo) {
+    if (reduceMotion.matches) return;
+    craneLayout = measureCrane();
+    cargoSling.replaceChildren(...cargo.map(piece => piece.cloneNode(true)));
+    const start = performance.now();
+
+    function moveCrane(now) {
+      const elapsed = Math.max(0, now - start);
+      const { restX, restY, pickupX, pickupY, raisedY, dropX, dropY } = craneLayout;
+      const path = [
+        [0, restX, restY],
+        [craneCycle.pickup, pickupX, pickupY],
+        [craneCycle.raised, pickupX, raisedY],
+        [craneCycle.aboveDrop, dropX, raisedY],
+        [craneCycle.landed, dropX, dropY],
+        [craneCycle.done, restX, restY]
+      ];
+      const index = path.findIndex(([time]) => time > elapsed);
+      if (index < 1) {
+        craneFrame = null;
+        parkCrane();
+        return;
+      }
+      const [fromTime, fromX, fromY] = path[index - 1];
+      const [toTime, toX, toY] = path[index];
+      const t = (elapsed - fromTime) / (toTime - fromTime);
+      const ease = t * t * (3 - 2 * t);
+      if (elapsed >= craneCycle.pickup && elapsed < craneCycle.landed && cargoSling.hidden && pondCargo.hidden) {
+        train.classList.add('cargo-lifted');
+        cargoSling.hidden = false;
+      }
+      drawCrane(craneLayout, fromX + (toX - fromX) * ease, fromY + (toY - fromY) * ease);
+      craneFrame = requestAnimationFrame(moveCrane);
+    }
+
+    craneFrame = requestAnimationFrame(moveCrane);
+  }
+
   function unloadTrain() {
     if (phase !== 'at-pond') return;
     const moveFocus = document.activeElement === train || document.activeElement === unload;
@@ -807,26 +965,30 @@
     train.classList.replace('ready', 'unloading');
     train.disabled = true;
     train.setAttribute('aria-label', 'Unloading the shape train');
-    prompt.textContent = 'The crane is lifting the shapes!';
+    prompt.textContent = 'Rascal is lifting the shapes!';
     unload.hidden = true;
     unloadSound.currentTime = 0;
     unloadSound.play().catch(() => {
       // Cargo still unloads if the browser blocks playback.
     });
+    const cargo = wagons.map(wagon => wagon.querySelector('.piece').cloneNode(true));
+    startCraneLift(cargo);
     nextTimer = setTimeout(() => {
-      const cargo = wagons.map(wagon => {
+      wagons.forEach(wagon => {
         const piece = wagon.querySelector('.piece');
-        const deliveredPiece = piece.cloneNode(true);
         wagon.classList.remove('arriving');
         wagon.classList.add('empty');
         piece.hidden = true;
-        return deliveredPiece;
       });
+      cargoSling.hidden = true;
+      train.classList.remove('cargo-lifted');
       pondCargo.replaceChildren(...cargo);
       pondCargo.hidden = false;
       pond.classList.add('delivered');
       prompt.textContent = 'The shapes are down!';
       nextTimer = setTimeout(() => {
+        craneBase.src = craneCheer.src;
+        craneBase.alt = 'Rascal giving a thumbs-up from the crane';
         pondShell.src = shellSmile;
         pondShell.alt = 'Shell the turtle thanking you for the delivery';
         pondShell.classList.add('thanks');
@@ -837,8 +999,8 @@
         alternate.textContent = stops[stop].next;
         routeActions.hidden = false;
         if (moveFocus) replay.focus({ preventScroll: true });
-      }, 1300);
-    }, 2820);
+      }, craneCycle.done - craneCycle.landed);
+    }, craneCycle.landed);
   }
 
   listen.addEventListener('click', () => {
