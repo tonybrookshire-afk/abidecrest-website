@@ -532,6 +532,7 @@
         </button>
       </div>
       <audio id="whistle" preload="auto" src="./prompts/train-whistle.mp3"></audio>
+      <audio id="unload-sound" preload="auto" src="./prompts/train-unload.mp3"></audio>
       <button class="listen stage-action" id="drive" type="button" hidden>Go, train!</button>
       <button class="listen stage-action" id="unload" type="button" hidden>Unload the Train</button>
       <div class="route-actions" id="route-actions" hidden>
@@ -580,6 +581,7 @@
   const train = document.querySelector('#train');
   const wagons = [...train.querySelectorAll('.car.empty')].reverse();
   const whistle = document.querySelector('#whistle');
+  const unloadSound = document.querySelector('#unload-sound');
   const drive = document.querySelector('#drive');
   const replay = document.querySelector('#replay');
   const alternate = document.querySelector('#alternate');
@@ -697,6 +699,7 @@
     lastTarget = null;
     switchedSides = false;
     whistle.pause();
+    unloadSound.pause();
     train.className = 'train';
     train.disabled = true;
     // Account for the engine, gaps, and button padding when fitting the train to its track.
@@ -798,6 +801,10 @@
     train.disabled = true;
     train.setAttribute('aria-label', 'Unloading the shape train');
     unload.hidden = true;
+    unloadSound.currentTime = 0;
+    unloadSound.play().catch(() => {
+      // Cargo still unloads if the browser blocks playback.
+    });
     nextTimer = setTimeout(() => {
       const cargo = wagons.map(wagon => {
         const piece = wagon.querySelector('.piece');
