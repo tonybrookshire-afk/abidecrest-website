@@ -407,7 +407,7 @@ const stops = {
     reward:"They’re over the fence! Barnaby’s cabin is just ahead.", next:"cabin", action:"Go to Barnaby’s Cabin" },
   cabin: { name:"Barnaby’s Cabin", chapter:"barnaby", letters:"BRNYC", exits:[1, 0, 2, 4, 3],
     intro:"Light the path to the cabin door. Someone’s waiting inside!",
-    reward:"Barnaby comes out to greet Shell and Rascal. You made it!",
+    reward:"Barnaby calls, “Hey guys! Welcome to the cabin!”", endVoice:"barnaby-welcome",
     next:"bridge", action:"Play Again" }
 };
 const lanternPalette = { paper:"#f8f4de", line:"#738474", chip:"#fffdf1", ink:"#183b31" };
@@ -933,7 +933,7 @@ function stopSounds() {
 function setTrailPrompt(clip = "") {
   trailPrompt = clip;
   trailListen.hidden = !clip;
-  const speaker = clip.startsWith("squirrel-") ? "Squirrel" : "Shell";
+  const speaker = clip === "barnaby-welcome" ? "Barnaby" : clip.startsWith("squirrel-") ? "Squirrel" : "Shell";
   trailListen.textContent = "🔊 Hear " + speaker;
   trailListen.setAttribute("aria-label", "Hear " + speaker + " again");
 }
