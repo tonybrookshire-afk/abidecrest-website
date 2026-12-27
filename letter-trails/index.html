@@ -89,6 +89,40 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 }
 .trail-scene[data-stop="1"] .trail-light:nth-child(even) { --rise:-39px; --drift:8px }
 @keyframes firefly-rise { to { transform:translate(var(--drift,-8px), var(--rise,-22px)) } }
+.trail-scene[data-stop="2"] { background:linear-gradient(155deg,#263d32,#344a33 63%,#59442a) }
+.trail-scene[data-stop="2"]::before { content:none }
+.trail-scene[data-stop="2"] .trail-stage {
+  --tent-entrance:78%;
+  height:clamp(145px,26vw,244px);
+  background:#665037 url("campsite.webp") right bottom / 100% 100% no-repeat;
+}
+.trail-scene[data-stop="2"] .trail-stage .trail-shell { bottom:8% }
+.trail-scene[data-stop="2"] .trail-lights {
+  left:16%; right:25%; bottom:23px;
+}
+.trail-scene[data-stop="2"] .trail-light {
+  position:relative; width:14px; height:17px; border:2px solid #483325;
+  border-radius:4px; background:#776045;
+}
+.trail-scene[data-stop="2"] .trail-light::after {
+  content:""; position:absolute; top:100%; left:calc(50% - 2px);
+  width:4px; height:10px; background:#4f3728;
+}
+.trail-scene[data-stop="2"] .trail-light.lit {
+  background:#ffe29a; border-color:#9d612e;
+  box-shadow:0 0 9px 2px #ffb84f, 0 0 18px 6px #ffb84f55;
+}
+.trail-scene[data-stop="2"][data-complete="true"] .trail-shell {
+  left:calc(var(--tent-entrance) - clamp(33px,6vw,56px)); bottom:24%;
+  animation:walk-to-camp 2.1s ease-in-out both
+}
+@keyframes walk-to-camp {
+  0% { left:3%; bottom:8%; transform:translateY(0) }
+  16%, 43%, 71% { transform:translateY(-5px) rotate(-3deg) }
+  30%, 57%, 85% { transform:translateY(0) rotate(2deg) }
+  77% { bottom:8% }
+  100% { left:calc(var(--tent-entrance) - clamp(33px,6vw,56px)); bottom:24%; transform:translateY(0) }
+}
 .trail-scene[data-stop="0"][data-complete="true"] .trail-shell {
   left:calc(96% - clamp(66px,12vw,112px)); animation:cross-bridge 2.25s ease-in-out both
 }
@@ -101,6 +135,7 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 #trail-listen { background:#20314a; color:#f6f7fc }
 @media (prefers-reduced-motion:reduce) {
   .trail-scene[data-stop="0"][data-complete="true"] .trail-shell,
+  .trail-scene[data-stop="2"][data-complete="true"] .trail-shell,
   .trail-scene[data-stop="1"] .trail-light.lit { animation:none }
   .trail-scene[data-stop="1"] .trail-light.lit { transform:translate(var(--drift,-8px), var(--rise,-22px)) }
 }
@@ -113,6 +148,7 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   .trail-shell { height:73px }
   .trail-stage { height:93px }
   .trail-stage .trail-shell { height:73px }
+  .trail-scene[data-stop="2"] .trail-stage { --tent-entrance:73%; background-size:cover }
 }
 </style>
 </head>
@@ -215,7 +251,7 @@ const challengeControls = document.querySelector("#challenge-controls");
 const stops = [
   { name:"Lantern Bridge", letters:"MAS", exits:[0, 1, 2], reward:"The lanterns are lit. The bridge is open!" },
   { name:"Firefly Meadow", letters:"BCDFT", exits:[1, 0, 2, 3, 4], reward:"The fireflies are out! Shell can see the way to camp." },
-  { name:"Shell’s Campsite", letters:"GPBRN", exits:[1, 0, 2, 4, 3], reward:"You lit the way to camp. Shell made it!" }
+  { name:"Shell’s Campsite", letters:"GPBRN", exits:[1, 0, 2, 4, 3], reward:"You lit the trail! Shell made it to the tent." }
 ];
 const lanternPalette = { paper:"#f8f4de", line:"#738474", chip:"#fffdf1", ink:"#183b31" };
 let adventure = true;
@@ -1000,7 +1036,7 @@ function lightTrail(route) {
   trailLights.children[route.lightIndex].classList.add("lit");
   if (!routes.every(item => item.done && !item.litAt)) return;
   trailScene.dataset.complete = "true";
-  if (stopIndex !== 0) trailShell.src = "../games/shells-friends/shell-look.webp";
+  if (stopIndex === 1) trailShell.src = "../games/shells-friends/shell-look.webp";
   trailGuide.textContent = stops[stopIndex].reward;
   status.textContent = stops[stopIndex].reward;
   nextTrail.textContent = stopIndex === stops.length - 1 ? "Play Again" : "Next Trail";
