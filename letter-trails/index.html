@@ -131,6 +131,12 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   background:#665037 url("lantern-woods.webp") right bottom / 100% 100% no-repeat;
 }
 .trail-scene[data-chapter="rascal"] .trail-stage { background-image:url("rascals-campsite.webp") }
+.trail-scene[data-stop="barnabyQuestion"] .trail-stage,
+.trail-scene[data-stop="campfire"] .trail-stage { background-image:url("rascals-campsite.webp") }
+.trail-scene[data-stop="mud"] .trail-stage { background-image:url("mud-pit.webp") }
+.trail-scene[data-stop="zipline"] .trail-stage { background-image:url("zipline.webp") }
+.trail-scene[data-stop="fence"] .trail-stage { background-image:url("fence.webp") }
+.trail-scene[data-stop="cabin"] .trail-stage { background-image:url("barnabys-cabin.webp") }
 .trail-scene[data-chapter="return"][data-complete="true"] .trail-stage { background-image:url("campsite.webp") }
 .trail-scene[data-chapter] .trail-lights { bottom:18px; right:24%; left:18% }
 .trail-scene[data-chapter] .trail-light { border-color:#64432d; background:#62513b }
@@ -144,6 +150,72 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 .trail-scene[data-chapter="clearing"] .trail-squirrel { left:29% }
 .trail-squirrels { left:52%; width:clamp(100px,26vw,230px) }
 .trail-rascal { left:70%; bottom:16%; width:clamp(69px,15vw,133px) }
+.trail-barnaby { left:75%; bottom:13%; width:clamp(65px,14vw,124px) }
+.trail-scene[data-chapter="barnaby"] .trail-rascal { left:17%; bottom:6%; height:49% }
+.trail-scene[data-stop="barnabyQuestion"] .trail-rascal,
+.trail-scene[data-stop="campfire"] .trail-rascal { left:66%; bottom:15% }
+.trail-scene[data-chapter="barnaby"] .trail-shell { height:clamp(52px,12vw,81px) }
+.trail-scene[data-chapter="barnaby"] .trail-lights { bottom:11px }
+.trail-scene[data-chapter="barnaby"] .trail-light { width:10px; height:11px }
+.trail-scene:is([data-stop="mud"],[data-stop="fence"]) :is(.trail-shell,.trail-rascal) { bottom:21% }
+.trail-scene[data-stop="zipline"] .trail-shell { left:8%; bottom:42% }
+.trail-scene[data-stop="zipline"] .trail-rascal { left:15%; bottom:36%; height:42% }
+.trail-scene[data-chapter="barnaby"][data-complete="true"] :is(.trail-shell,.trail-rascal) {
+  --start-x:3%; --end-x:71%; --start-bottom:6%; --end-bottom:6%;
+  left:var(--end-x); bottom:var(--end-bottom);
+}
+.trail-scene[data-chapter="barnaby"][data-complete="true"] .trail-rascal { --start-x:17%; --end-x:81%; animation-delay:.18s }
+.trail-scene[data-stop="mud"][data-complete="true"] :is(.trail-shell,.trail-rascal) {
+  --end-bottom:21%; animation:hop-stones 1.75s linear both;
+}
+.trail-scene[data-stop="fence"][data-complete="true"] :is(.trail-shell,.trail-rascal) {
+  --end-bottom:21%; animation:hop-fence 1.6s linear both;
+}
+.trail-scene[data-stop="zipline"][data-complete="true"] :is(.trail-shell,.trail-rascal) {
+  --start-x:8%; --end-x:76%; --start-bottom:42%; --end-bottom:8%;
+  animation-name:ride-zipline; animation-duration:1.65s; animation-timing-function:ease-in-out; animation-fill-mode:both;
+}
+.trail-scene[data-stop="zipline"][data-complete="true"] .trail-rascal { --start-x:15%; --end-x:84%; --start-bottom:36%; --end-bottom:4% }
+.trail-scene:is([data-stop="mud"],[data-stop="fence"])[data-complete="true"] .trail-rascal { animation-delay:.18s }
+.trail-scene[data-stop="cabin"][data-complete="true"] .trail-shell { --end-x:48%; --end-bottom:12%; animation:ride-zipline 1.4s ease-out both }
+.trail-scene[data-stop="cabin"][data-complete="true"] .trail-rascal { --end-x:59%; --end-bottom:12%; animation:ride-zipline 1.4s .12s ease-out both }
+.trail-scene[data-stop="campfire"][data-complete="true"] .trail-shell { --end-x:26%; animation:ride-zipline .9s ease-out both }
+.trail-scene[data-stop="campfire"][data-complete="true"] .trail-rascal { --start-x:66%; --end-x:57%; --start-bottom:15%; --end-bottom:15%; animation:ride-zipline .9s ease-out both }
+@keyframes hop-stones {
+  0% { left:var(--start-x) }
+  17%, 45%, 72% { transform:translateY(-18px) }
+  0%, 30%, 58%, 85%, 100% { transform:translateY(0) }
+  100% { left:var(--end-x) }
+}
+@keyframes hop-fence {
+  0% { left:var(--start-x) }
+  0%, 24%, 74%, 100% { transform:translateY(0) }
+  43%, 57% { transform:translateY(clamp(-96px,-14vw,-58px)) rotate(-5deg) }
+  100% { left:var(--end-x) }
+}
+@keyframes ride-zipline {
+  from { left:var(--start-x); bottom:var(--start-bottom) }
+  to { left:var(--end-x); bottom:var(--end-bottom) }
+}
+.trail-campfire {
+  position:absolute; left:43%; bottom:14%; z-index:3; width:clamp(35px,6vw,61px); height:50px;
+}
+.trail-campfire::before, .trail-campfire::after {
+  content:""; position:absolute; bottom:3px; left:7%; width:86%; height:8px;
+  background:linear-gradient(#9f6841,#583423); border-radius:5px; transform:rotate(12deg)
+}
+.trail-campfire::after { transform:rotate(-12deg) }
+.campfire-flame {
+  position:absolute; inset:auto 21% 8px; z-index:1; height:31px; opacity:0;
+  border-radius:65% 34% 51% 45%; transform:rotate(34deg);
+  background:radial-gradient(ellipse at 65% 64%,#fff1a4 0 24%,#ffbe4d 39%,#ee6b30 78%);
+  box-shadow:0 0 17px 7px #ffad4775;
+}
+.trail-scene[data-stop="campfire"][data-complete="true"] .campfire-flame { opacity:1; animation:campfire-flicker 1.2s ease-in-out infinite alternate }
+@keyframes campfire-flicker {
+  from { transform:rotate(28deg) scale(.91) }
+  to { transform:rotate(39deg) scale(1.1) }
+}
 .trail-scene[data-complete="true"][data-chapter="woods"] .trail-squirrel,
 .trail-scene[data-complete="true"][data-chapter="rascal"] .trail-rascal {
   animation:guest-appears .45s cubic-bezier(.18,.82,.32,1.24) both;
@@ -167,7 +239,9 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   .trail-scene[data-stop="camp"][data-complete="true"] .trail-shell,
   .trail-scene[data-stop="meadow"] .trail-light.lit,
   .trail-scene[data-complete="true"][data-chapter="woods"] .trail-squirrel,
-  .trail-scene[data-complete="true"][data-chapter="rascal"] .trail-rascal { animation:none }
+  .trail-scene[data-complete="true"][data-chapter="rascal"] .trail-rascal,
+  .trail-scene[data-chapter="barnaby"][data-complete="true"] :is(.trail-shell,.trail-rascal),
+  .trail-scene[data-stop="campfire"][data-complete="true"] .campfire-flame { animation:none }
   .trail-scene[data-stop="meadow"] .trail-light.lit { transform:translate(var(--drift,-8px), var(--rise,-22px)) }
 }
 .trail-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:9px 0 }
@@ -203,6 +277,8 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
     <img class="trail-guest trail-squirrel" id="trail-squirrel" alt="" hidden>
     <img class="trail-guest trail-squirrels" id="trail-squirrels" alt="" hidden>
     <img class="trail-guest trail-rascal" id="trail-rascal" alt="" hidden>
+    <img class="trail-guest trail-barnaby" id="trail-barnaby" alt="" hidden>
+    <div class="trail-campfire" id="trail-campfire" hidden><span class="campfire-flame"></span></div>
   </div>
 </section>
 <div class="trail-tools" id="trail-tools">
@@ -281,6 +357,8 @@ const bridgeDeck = document.querySelector("#bridge-deck");
 const trailSquirrel = document.querySelector("#trail-squirrel");
 const trailSquirrels = document.querySelector("#trail-squirrels");
 const trailRascal = document.querySelector("#trail-rascal");
+const trailBarnaby = document.querySelector("#trail-barnaby");
+const trailCampfire = document.querySelector("#trail-campfire");
 const trailInstructions = document.querySelector("#trail-instructions");
 const nextTrail = document.querySelector("#next-trail");
 const challengeGuide = document.querySelector("#challenge-guide");
@@ -309,7 +387,28 @@ const stops = {
     next:"rascal", action:"Rascal’s Campsite" },
   rascal: { name:"Rascal’s Campsite", chapter:"rascal", letters:"RASCL", exits:[1, 0, 2, 4, 3],
     intro:"Follow the letter trails to the blue tent. Who’s waiting there?", voice:"rascal-directions",
-    reward:"There’s Rascal! You found him!", endVoice:"found-rascal", next:"bridge", action:"Play Again" }
+    reward:"You found Rascal! “Shell, want to go through the woods to find our friend Barnaby?”",
+    endVoice:"found-rascal", next:"barnabyQuestion", action:"Answer Rascal" },
+  barnabyQuestion: { name:"Rascal’s Question", chapter:"barnaby", words:["YES", "NO"], exits:[0, 1],
+    intro:"“Shell, want to go through the woods to find our friend Barnaby?” Match one answer.",
+    choices:{ YES:"mud", NO:"campfire" } },
+  campfire: { name:"Campfire at Rascal’s Campsite", chapter:"barnaby", letters:"FIRE", exits:[1, 0, 3, 2],
+    intro:"Match the letters to gather kindling and light the campfire.",
+    reward:"The campfire is glowing! Shell and Rascal settle in by the blue tent.",
+    next:"barnabyQuestion", action:"Ask Rascal Again" },
+  mud: { name:"Mud Pit", chapter:"barnaby", letters:"MUDP", exits:[1, 0, 3, 2],
+    intro:"Match the letters so Shell and Rascal can cross on the stepping stones.",
+    reward:"Shell and Rascal made it across the mud!", next:"zipline", action:"Ride the Zipline" },
+  zipline: { name:"Zipline", chapter:"barnaby", letters:"ZIPLN", exits:[1, 0, 2, 4, 3],
+    intro:"Match the letters to send Shell and Rascal down the zipline.",
+    reward:"They rode the zipline to the other side!", next:"fence", action:"Jump the Fence" },
+  fence: { name:"Fence Jump", chapter:"barnaby", letters:"FENCH", exits:[1, 0, 2, 4, 3],
+    intro:"Match the letters to help both friends hop over the fence.",
+    reward:"They’re over the fence! Barnaby’s cabin is just ahead.", next:"cabin", action:"Go to Barnaby’s Cabin" },
+  cabin: { name:"Barnaby’s Cabin", chapter:"barnaby", letters:"BRNYC", exits:[1, 0, 2, 4, 3],
+    intro:"Light the path to the cabin door. Someone’s waiting inside!",
+    reward:"Barnaby comes out to greet Shell and Rascal. You made it!",
+    next:"bridge", action:"Play Again" }
 };
 const lanternPalette = { paper:"#f8f4de", line:"#738474", chip:"#fffdf1", ink:"#183b31" };
 let adventure = true;
@@ -512,10 +611,13 @@ function makeTrailBoard() {
   bridgeDeck.hidden = stopId !== "bridge";
   trailSquirrel.hidden = stopId !== "question" && stopId !== "clearing";
   trailSquirrels.hidden = stopId !== "clearing";
-  trailRascal.hidden = true;
+  trailRascal.hidden = stop.chapter !== "barnaby";
+  trailBarnaby.hidden = true;
+  trailCampfire.hidden = stopId !== "campfire";
   if (stopId === "woods") trailSquirrel.src = "squirrel.webp";
   if (stopId === "clearing") trailSquirrels.src = "squirrel-pals.webp";
-  if (stopId === "rascal") trailRascal.src = "../games/shells-friends/rascal.webp";
+  if (stopId === "rascal" || stop.chapter === "barnaby") trailRascal.src = "../games/shells-friends/rascal.webp";
+  if (stopId === "cabin") trailBarnaby.src = "../games/shells-friends/barnaby.webp";
   trailShell.src = "../games/shells-friends/shell-point.webp";
   trailTitle.textContent = stop.name;
   setTrailPrompt(stop.voice);
@@ -534,7 +636,8 @@ function makeTrailBoard() {
     ? "Tap or drag yes to the YES trail, or no to the NO trail."
     : "Tap a little letter, then tap the end of its trail. You can also drag it.";
   status.textContent = stop.choices ? "Choose Yes or No."
-    : "0 of " + routes.length + (stopId === "meadow" ? " fireflies freed." : " lanterns lit.");
+    : "0 of " + routes.length + (stopId === "meadow" ? " fireflies freed."
+      : stopId === "campfire" ? " pieces of kindling gathered." : " lanterns lit.");
   layout();
   if (guideRoute) startTrailGuide();
 }
@@ -827,8 +930,9 @@ function stopSounds() {
   voiceFollowup = "";
 }
 
-function setTrailPrompt(clip) {
+function setTrailPrompt(clip = "") {
   trailPrompt = clip;
+  trailListen.hidden = !clip;
   const speaker = clip.startsWith("squirrel-") ? "Squirrel" : "Shell";
   trailListen.textContent = "🔊 Hear " + speaker;
   trailListen.setAttribute("aria-label", "Hear " + speaker + " again");
@@ -1123,6 +1227,7 @@ function lightTrail(route) {
   if (stopId === "meadow") trailShell.src = "../games/shells-friends/shell-look.webp";
   if (stopId === "woods") trailSquirrel.hidden = false;
   if (stopId === "rascal") trailRascal.hidden = false;
+  if (stopId === "cabin") trailBarnaby.hidden = false;
   if (stop.endVoice) {
     setTrailPrompt(stop.endVoice);
     playTrailVoice(trailPrompt);
