@@ -12,12 +12,17 @@ canvas{cursor:crosshair}
 .end{align-content:end;justify-items:center;gap:3px;padding:22px;background:linear-gradient(180deg,transparent 30%,#0d1b25aa 59%,#0d1b25 100%)}
 .end h2{font:bold clamp(22px,5vw,34px) Georgia;text-shadow:0 2px 4px #0d1b25}
 .end p{margin:2px 0 10px}
+body[data-scene="winter-wonderland"]{background:radial-gradient(ellipse at 50% 0%,#284571 0,#111c31 680px);color:#edf6ff}
+body[data-scene="winter-wonderland"] :is(h1,.end h2){color:#dcf3ff}
+body[data-scene="winter-wonderland"] .arena{border-color:#8eafce}
+body[data-scene="winter-wonderland"] button{background:#beeaff;color:#17324d}
+body[data-scene="winter-wonderland"] details{border-color:#6d88a4}
 @media(max-width:500px){
   main{padding:12px}
   .play-controls button{padding:8px 12px}
   .end{padding:14px 8px}
 }
-</style><main><a href="/">← AbideCrest Media</a><h1>Barnaby’s Blast</h1><p>Tap a target to blast it before it reaches the fence. <span id="target-guide"></span></p><details id="appearance"><summary>Theme &amp; target settings</summary><div class="bar"><label>Theme <select id="theme-menu"><option>Christmas</option><option>Thanksgiving</option></select></label><label>2-point target <select id="two-point"></select></label><label>1-point target <select id="one-point"></select></label></div></details><div class="bar play-controls"><label>Difficulty <select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Nightmare</option></select></label><label><input type="checkbox" id="sound" checked> Sound</label><button id="test-sound" type="button">Test sound</button><span id="audio-note" role="status"></span><button id="pause" disabled>Pause</button></div><div class="arena"><canvas width="540" height="480" tabindex="0" aria-label="Moving target game. Move the aiming ring with arrow keys and fire with Space."></canvas><strong id="stats"></strong><p id="streak-msg" role="status"></p><div id="overlay" class="end"><h2 id="title">Guard the patch</h2><p id="message">You have three fence hearts. How many waves can you hold?</p><button id="action">Start patrol</button></div></div><div class="guide"><img src="/find-the-letter/art/barnaby-presenter.png" alt="Barnaby"><p id="tip">Barnaby says, “Aim for the targets closest to the fence!”</p></div><p>Keyboard: arrow keys to aim, Space to fire.</p><section data-play-stats="blast" style="margin:20px 0 0;padding:16px;border:1px solid currentColor;border-radius:14px"><h2>Your stats on this device</h2><dl style="display:flex;gap:12px 24px;flex-wrap:wrap;margin:10px 0"><div><dt>Page views</dt><dd data-stat="views" style="margin:0;font-weight:bold">0</dd></div><div><dt>Games played</dt><dd data-stat="games" style="margin:0;font-weight:bold">0</dd></div><div><dt>Active play time</dt><dd data-stat="time" style="margin:0;font-weight:bold">0</dd></div><div><dt>Highest wave</dt><dd data-stat="wave" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Easy</dt><dd data-stat="Easy" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Normal</dt><dd data-stat="Normal" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Hard</dt><dd data-stat="Hard" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Nightmare</dt><dd data-stat="Nightmare" style="margin:0;font-weight:bold">0</dd></div></dl><small>Saved in this browser.</small></section></main><script>
+</style><main><a href="/">← AbideCrest Media</a><h1>Barnaby’s Blast</h1><p>Tap a target to blast it before it reaches the fence. <span id="target-guide"></span></p><details id="appearance"><summary>Theme &amp; target settings</summary><div class="bar"><label>Theme <select id="theme-menu"><option>Winter Wonderland</option><option>Christmas</option><option>Thanksgiving</option></select></label><label>2-point target <select id="two-point"></select></label><label>1-point target <select id="one-point"></select></label></div></details><div class="bar play-controls"><label>Difficulty <select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Nightmare</option></select></label><label><input type="checkbox" id="sound" checked> Sound</label><button id="test-sound" type="button">Test sound</button><span id="audio-note" role="status"></span><button id="pause" disabled>Pause</button></div><div class="arena"><canvas width="540" height="480" tabindex="0" aria-label="Moving target game. Move the aiming ring with arrow keys and fire with Space."></canvas><strong id="stats"></strong><p id="streak-msg" role="status"></p><div id="overlay" class="end"><h2 id="title">Guard the patch</h2><p id="message">You have three fence hearts. How many waves can you hold?</p><button id="action">Start patrol</button></div></div><div class="guide"><img src="/find-the-letter/art/barnaby-presenter.png" alt="Barnaby"><p id="tip">Barnaby says, “Aim for the targets closest to the fence!”</p></div><p>Keyboard: arrow keys to aim, Space to fire.</p><section data-play-stats="blast" style="margin:20px 0 0;padding:16px;border:1px solid currentColor;border-radius:14px"><h2>Your stats on this device</h2><dl style="display:flex;gap:12px 24px;flex-wrap:wrap;margin:10px 0"><div><dt>Page views</dt><dd data-stat="views" style="margin:0;font-weight:bold">0</dd></div><div><dt>Games played</dt><dd data-stat="games" style="margin:0;font-weight:bold">0</dd></div><div><dt>Active play time</dt><dd data-stat="time" style="margin:0;font-weight:bold">0</dd></div><div><dt>Highest wave</dt><dd data-stat="wave" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Easy</dt><dd data-stat="Easy" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Normal</dt><dd data-stat="Normal" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Hard</dt><dd data-stat="Hard" style="margin:0;font-weight:bold">0</dd></div><div><dt>Best on Nightmare</dt><dd data-stat="Nightmare" style="margin:0;font-weight:bold">0</dd></div></dl><small>Saved in this browser.</small></section></main><script>
 const localPlay = (() => {
   const panel = document.querySelector('[data-play-stats]');
   const key = 'abidecrest.play.v1.' + panel.dataset.playStats;
@@ -65,11 +70,13 @@ const localPlay = (() => {
 
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),byId=id=>document.getElementById(id);
 const objects = new Map([
+  ['top-hat', ['Top hat', '🎩']], ['snowman', ['Snowman', '⛄']],
   ['elf', ['Elf', '🧝']], ['cane', ['Candy cane', 'cane']],
   ['turkey', ['Turkey', '🦃']], ['pumpkin', ['Pumpkin', '🎃']]
 ]);
 const themes = new Map([
-  ['Christmas', {pair:['elf','cane'], scene:'winter', sky:'#435e83', ground:'#bdd5e6', shade:'#789dbb'}],
+  ['Winter Wonderland', {pair:['top-hat','snowman'], scene:'winter-wonderland', snow:true, sky:'#53729c', ground:'#d8eafb', shade:'#90b4d7'}],
+  ['Christmas', {pair:['elf','cane'], scene:'winter', snow:true, sky:'#435e83', ground:'#bdd5e6', shade:'#789dbb'}],
   ['Thanksgiving', {pair:['turkey','pumpkin'], scene:'autumn', sky:'#91746d', ground:'#b6a065', shade:'#6c6542'}]
 ]);
 const themeMenu = byId('theme-menu');
@@ -77,14 +84,18 @@ const objectMenus = [byId('two-point'), byId('one-point')];
 const preferenceKey = 'barnaby.blast.appearance.v1';
 let saved;
 try { saved = JSON.parse(localStorage.getItem(preferenceKey)); } catch {}
-let theme = themes.get(saved?.theme) || themes.get('Christmas');
-themeMenu.value = themes.has(saved?.theme) ? saved.theme : 'Christmas';
 const validPair = Array.isArray(saved?.pair) && saved.pair.length === 2 &&
   saved.pair.every(id => objects.has(id)) && saved.pair[0] !== saved.pair[1];
-const pair = [...(validPair ? saved.pair : theme.pair)];
+const defaultTheme = 'Winter Wonderland';
+const legacyChristmasDefault = saved?.version !== 2 && saved?.theme === 'Christmas' &&
+  (!validPair || saved.pair.every((id,i) => id === themes.get('Christmas').pair[i]));
+themeMenu.value = !legacyChristmasDefault && themes.has(saved?.theme) ? saved.theme : defaultTheme;
+let theme = themes.get(themeMenu.value);
+const pair = [...(validPair && saved.theme === themeMenu.value ? saved.pair : theme.pair)];
 const targetTypes = [{points:2}, {points:1}];
 function showChoices() {
-  byId('tip').textContent = themeMenu.value === 'Christmas' ? 'Barnaby says, “Aim your snowball blaster at the targets closest to the fence!”' : 'Barnaby says, “Aim for the targets closest to the fence!”';
+  document.body.dataset.scene = theme.scene;
+  byId('tip').textContent = theme.snow ? 'Barnaby says, “Aim your snowball blaster at the targets closest to the fence!”' : 'Barnaby says, “Aim for the targets closest to the fence!”';
   objectMenus.forEach((menu, i) => {
     menu.value = pair[i];
     targetTypes[i].id = pair[i];
@@ -93,8 +104,16 @@ function showChoices() {
 }
 function applyChoices() {
   showChoices();
-  try { localStorage.setItem(preferenceKey, JSON.stringify({theme:themeMenu.value, pair})); } catch {}
+  if (mode === 'ready') showReadyPrompt();
+  try { localStorage.setItem(preferenceKey, JSON.stringify({version:2, theme:themeMenu.value, pair})); } catch {}
   paint();
+}
+function showReadyPrompt() {
+  const winterWonderland = themeMenu.value === defaultTheme;
+  byId('title').textContent = winterWonderland ? defaultTheme : 'Guard the patch';
+  byId('message').textContent = winterWonderland
+    ? 'Fire snowballs before the targets reach the fence.'
+    : 'You have three fence hearts. How many waves can you hold?';
 }
 themeMenu.onchange = () => {
   theme = themes.get(themeMenu.value);
@@ -138,7 +157,7 @@ const snowHit = new Audio('data:audio/wav;base64,UklGRowQAABXQVZFZm10IBAAAAABAAE
 function playBlast(hit = false) {
   if (!sound.checked) return;
   try {
-    const clip = themeMenu.value === 'Christmas' ? (hit ? snowHit : snowLaunch) : shotAudio;
+    const clip = theme.snow ? (hit ? snowHit : snowLaunch) : shotAudio;
     clip.currentTime = 0;
     const playing = clip.play();
     if (playing) playing.catch(error => {
@@ -211,7 +230,7 @@ function drawCandyCane(x, y) {
 const backdrop = {};
 const sprites = {};
 function loadArtwork() {
-  for (const [group, names] of [[backdrop,['winter','autumn']], [sprites,[...objects.keys()]]]) {
+  for (const [group, names] of [[backdrop,[...themes.values()].map(item => item.scene)], [sprites,objects.keys()]]) {
     for (const name of names) {
       const image = new Image();
       image.onload = () => {
@@ -332,6 +351,8 @@ const muzzleDistance = 42;
 const flightTime = .16;
 const shotDuration = .66;
 const reactions = {
+  'top-hat': {slide: 19, lift: 21, spin: 1.3, colors:['#eefaff','#a4d9ff','#678ac2'], particle:'snow'},
+  snowman: {slide: 5, lift: 9, spin: -.34, colors:['#fff','#d6efff','#9fc5eb'], particle:'snow'},
   elf: {slide: 23, lift: 14, spin: .42, colors:['#eefaff','#9dd8ee','#77c793'], particle:'snow'},
   cane: {slide: 9, lift: 13, spin: 1.1, colors:['#fff6f5','#fb7780','#f3cbd4'], particle:'candy'},
   turkey: {slide: 29, lift: 24, spin: -.57, colors:['#ffe0a1','#d58e55','#f8e7c4'], particle:'feather'},
@@ -436,7 +457,7 @@ function drawShot(shot) {
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function paint() {
-  const winter = theme.scene === 'winter';
+  const winter = Boolean(theme.snow);
   drawBackdrop();
   for (const target of [...targets].sort((a,b)=>a.y-b.y)) drawTarget(target,winter);
   for (const shot of shots) {
@@ -511,7 +532,7 @@ function tick(time) {
   for (const shot of shots) {
     const inFlight = shot.age < flightTime;
     shot.age += dt;
-    if (inFlight && shot.age >= flightTime && shot.target && shot.winter && theme.scene === 'winter') {
+    if (inFlight && shot.age >= flightTime && shot.target && shot.winter && theme.snow) {
       playBlast(true);
     }
   }
@@ -570,7 +591,7 @@ function fire(point) {
   shots.push({
     x:destination.x, y:destination.y, origin, target, position:hitPosition, age:0,
     arc:reducedMotion.matches ? 0 : 18,
-    winter:theme.scene === 'winter'
+    winter:Boolean(theme.snow)
   });
 }
 
@@ -611,6 +632,7 @@ byId('action').onclick = start;
 byId('pause').onclick = pause;
 document.addEventListener('visibilitychange',() => { if (document.hidden) pause(); });
 loadArtwork();
+showReadyPrompt();
 stats();
 paint();
 </script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cf53d17fe27e4d12bf6e0ae3ed3b5f63"}'></script><!-- End Cloudflare Web Analytics -->
