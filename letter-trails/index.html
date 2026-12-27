@@ -51,6 +51,59 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 .trail-lights { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
 .trail-light { width:14px; height:16px; border-radius:4px; background:#1e3434; border:1px solid #adc4ae }
 .trail-light.lit { background:#ffda79; border-color:#ffe5a1; box-shadow:0 0 10px #ffcc60 }
+.trail-scene { display:block; padding:12px 16px 0 }
+.trail-scene[data-stop="0"]::before, .trail-scene[data-stop="1"]::before { opacity:.44 }
+.trail-copy {
+  padding:7px 12px; width:fit-content; max-width:100%; border-radius:11px; background:#111e2deb
+}
+.trail-stage { position:relative; height:117px; margin:0 -16px; overflow:hidden }
+.trail-stage .trail-shell { position:absolute; left:3%; bottom:12px; width:clamp(66px,12vw,112px); height:94px; z-index:2 }
+.trail-scene[data-stop="0"] .trail-stage::before {
+  content:""; position:absolute; inset:64% 0 0;
+  background:repeating-linear-gradient(165deg,transparent 0 23px,#a1e5f425 24px 25px,transparent 26px 48px),linear-gradient(#1f5666,#12354d)
+}
+.trail-scene[data-stop="0"] .trail-stage::after {
+  content:""; position:absolute; inset:66% 0 0;
+  background:linear-gradient(#536d36 0 10%,#25382a 10%) left / 22% 100% no-repeat,
+    linear-gradient(#536d36 0 10%,#25382a 10%) right / 22% 100% no-repeat
+}
+.bridge-deck { position:absolute; z-index:1; left:13%; right:13%; bottom:14px; height:18px; border-radius:4px;
+  border:2px solid #53301d; border-top-color:#e4b281;
+  background:repeating-linear-gradient(90deg,#a96b3d 0 13px,#794926 13px 15px);
+  box-shadow:0 6px 9px #0c2038a0 }
+.trail-stage .trail-lights { position:absolute; z-index:1; inset:auto 17% 31px; justify-content:space-around; margin:0 }
+.trail-scene[data-stop="0"] .trail-light {
+  position:relative; width:19px; height:24px; border:2px solid #3e291c; border-radius:6px;
+  background:#665b48; transition:background-color .2s, box-shadow .2s
+}
+.trail-scene[data-stop="0"] .trail-light::after {
+  content:""; position:absolute; width:5px; height:10px; top:100%; left:calc(50% - 2.5px); background:#6d4834
+}
+.trail-scene[data-stop="0"] .trail-light.lit {
+  background:#fff0ac; box-shadow:0 0 13px 4px #ffc354, 0 0 29px 9px #ffb24775
+}
+.trail-scene[data-stop="1"] .trail-lights { inset:auto 8% 35px 24% }
+.trail-scene[data-stop="1"] .trail-light { width:11px; height:11px; border-radius:50%; border-color:#b6c7a4; opacity:.65 }
+.trail-scene[data-stop="1"] .trail-light.lit {
+  opacity:1; animation:firefly-rise .65s ease-out both; box-shadow:0 0 12px 5px #ebff79
+}
+.trail-scene[data-stop="1"] .trail-light:nth-child(even) { --rise:-39px; --drift:8px }
+@keyframes firefly-rise { to { transform:translate(var(--drift,-8px), var(--rise,-22px)) } }
+.trail-scene[data-stop="0"][data-complete="true"] .trail-shell {
+  left:calc(96% - clamp(66px,12vw,112px)); animation:cross-bridge 2.25s ease-in-out both
+}
+@keyframes cross-bridge {
+  0% { left:3%; transform:translateY(0) }
+  14%, 38%, 62%, 86% { transform:translateY(-6px) rotate(-3deg) }
+  26%, 50%, 74% { transform:translateY(-1px) rotate(2deg) }
+  100% { left:calc(96% - clamp(66px,12vw,112px)); transform:translateY(0) }
+}
+#trail-listen { background:#20314a; color:#f6f7fc }
+@media (prefers-reduced-motion:reduce) {
+  .trail-scene[data-stop="0"][data-complete="true"] .trail-shell,
+  .trail-scene[data-stop="1"] .trail-light.lit { animation:none }
+  .trail-scene[data-stop="1"] .trail-light.lit { transform:translate(var(--drift,-8px), var(--rise,-22px)) }
+}
 .trail-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:9px 0 }
 .trail-tools small { flex-basis:100%; color:#d8e4f1 }
 .trail-tools #sound { margin-left:auto }
@@ -58,6 +111,8 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 @media (max-width:550px) {
   .trail-scene { grid-template-columns:67px 1fr; gap:7px 11px; min-height:99px; padding:9px 11px }
   .trail-shell { height:73px }
+  .trail-stage { height:93px }
+  .trail-stage .trail-shell { height:73px }
 }
 </style>
 </head>
@@ -70,15 +125,19 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   <button type="button" id="challenge-mode" aria-pressed="false">Challenge</button>
 </div>
 <section class="trail-scene" id="trail-scene" aria-labelledby="trail-title">
-  <img class="trail-shell" id="trail-shell" src="../games/shells-friends/shell-point.webp" alt="Shell the turtle" width="100" height="94">
-  <div>
+  <div class="trail-copy">
     <h2 id="trail-title"></h2>
     <p id="trail-guide"></p>
-    <div id="trail-lights" class="trail-lights" aria-hidden="true"></div>
+  </div>
+  <div id="trail-stage" class="trail-stage" aria-hidden="true">
+    <div id="bridge-deck" class="bridge-deck"></div>
+    <div id="trail-lights" class="trail-lights"></div>
+    <img class="trail-shell" id="trail-shell" src="../games/shells-friends/shell-point.webp" alt="" width="112" height="94">
   </div>
 </section>
 <div class="trail-tools" id="trail-tools">
   <button type="button" id="trail-hint">Show a Hint</button>
+  <button type="button" id="trail-listen" aria-label="Hear Shell again">🔊 Hear Shell</button>
   <button type="button" id="next-trail" hidden>Next Trail</button>
   <button type="button" id="sound" aria-pressed="true">Sound</button>
   <small id="trail-instructions">Tap a little letter, then tap the end of its trail. You can also drag it.</small>
@@ -102,6 +161,7 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 <canvas id="board" aria-label="Letter matching board" aria-describedby="status">Letter Trails requires a browser with canvas support.</canvas>
 <p id="status" role="status"></p>
 <audio id="sound-player" preload="auto" hidden></audio>
+<audio id="trail-voice" preload="auto" hidden></audio>
 <noscript><p>Enable JavaScript to play Letter Trails.</p></noscript>
 <footer class="page-footer">
   <section aria-labelledby="stats-heading">
@@ -145,6 +205,9 @@ const trailShell = document.querySelector("#trail-shell");
 const trailGuide = document.querySelector("#trail-guide");
 const trailLights = document.querySelector("#trail-lights");
 const trailHint = document.querySelector("#trail-hint");
+const trailListen = document.querySelector("#trail-listen");
+const trailVoice = document.querySelector("#trail-voice");
+const bridgeDeck = document.querySelector("#bridge-deck");
 const trailInstructions = document.querySelector("#trail-instructions");
 const nextTrail = document.querySelector("#next-trail");
 const challengeGuide = document.querySelector("#challenge-guide");
@@ -161,6 +224,12 @@ let selectedTile = null;
 let guideRoute = null;
 let guideSteps = 0;
 let misses = 0;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let trailFrame = null;
+let guideStarted = 0;
+let trailPrompt = "";
+let firstPromptPending = true;
+let voiceFollowup = "";
 const palettes = {
   Classic: { paper:"#fcfbf5", line:"#7d8999", chip:"#fff", ink:"#192b42" },
   Rainbow: { paper:"#fff3fc", line:"#948397", chip:"#fff", ink:"#412446" },
@@ -181,6 +250,11 @@ const spaceLetterColors = [
 function letterColor(route) {
   const colors = !adventure && theme.value === "Space" ? spaceLetterColors : letterColors;
   return colors[route.colorIndex];
+}
+
+function ringColor(route, palette) {
+  if (adventure && stopIndex > 0 && !route.done && (route !== guideRoute || guideSteps < 2)) return palette.line;
+  return letterColor(route);
 }
 const steps = 160;
 const defaultCounts = { Easy:3, Normal:5, Challenge:7 };
@@ -310,6 +384,7 @@ function makeBoard() {
   tiles = routes.map(route => ({ route }));
   shuffle(tiles);
   stopFireworks();
+  stopTrailMotion();
   stopSounds();
   resetClock(challenge);
   layout();
@@ -327,18 +402,24 @@ function makeTrailBoard() {
   tiles = routes.map(route => ({ route }));
   shuffle(tiles);
   guideRoute = stopIndex === 0 ? routes[0] : null;
-  guideSteps = guideRoute ? 1 : 0;
+  guideSteps = guideRoute ? 2 : 0;
   stopFireworks();
+  stopTrailMotion();
   stopSounds();
   resetClock(false);
   board.classList.remove("dense-board");
   trailScene.dataset.complete = "false";
   trailScene.dataset.stop = stopIndex;
+  bridgeDeck.hidden = stopIndex !== 0;
   trailShell.src = "../games/shells-friends/shell-point.webp";
   trailTitle.textContent = stop.name;
-  trailGuide.textContent = stopIndex === 0
-    ? "Shell says, “Find big M. Follow its line, then bring little m to the end.”"
-    : "Follow each trail to light the way for Shell.";
+  trailPrompt = ["find-m", "meadow", "camp"][stopIndex];
+  firstPromptPending = stopIndex === 0;
+  trailGuide.textContent = [
+    "Find little m. Follow the glowing trail from big M.",
+    "Match the letters to free the fireflies.",
+    "Match the letters to light up camp."
+  ][stopIndex];
   trailLights.replaceChildren(...routes.map(() => {
     const light = document.createElement("span");
     light.className = "trail-light";
@@ -348,20 +429,20 @@ function makeTrailBoard() {
   trailHint.hidden = false;
   trailHint.disabled = false;
   trailInstructions.hidden = false;
-  status.textContent = "0 of " + routes.length + " lanterns lit.";
+  status.textContent = "0 of " + routes.length + (stopIndex === 1 ? " fireflies freed." : " lanterns lit.");
   layout();
+  if (guideRoute) startTrailGuide();
 }
 
 function showTrailHint() {
   const route = selectedTile?.route ?? (guideRoute?.done === false ? guideRoute : routes.find(item => !item.done));
   if (!route) return;
-  guideSteps = guideRoute === route ? Math.min(2, guideSteps + 1) : 1;
+  guideSteps = 2;
   guideRoute = route;
   const small = route.letter.toLowerCase();
-  status.textContent = guideSteps === 1
-    ? "Look for big " + route.letter + "."
-    : "Follow the highlighted part of the trail from big " + route.letter + ". Bring little " + small + " to the open end.";
-  draw();
+  status.textContent = "Follow the glowing trail from big " + route.letter + ". Bring little " + small + " to the open end.";
+  startTrailGuide();
+  if (firstPromptPending) playTrailVoice(trailPrompt);
 }
 
 function setMode(useAdventure) {
@@ -373,7 +454,7 @@ function setMode(useAdventure) {
   challengeGuide.hidden = adventure;
   challengeControls.hidden = adventure;
   board.classList.toggle("trail-board", adventure);
-  trailHint.hidden = trailInstructions.hidden = !adventure;
+  trailHint.hidden = trailListen.hidden = trailInstructions.hidden = !adventure;
   nextTrail.hidden = true;
   makeBoard();
 }
@@ -433,21 +514,23 @@ function layout() {
   const lane = (width - inset * 2) / routes.length;
   const endpointRows = routes.length > 16 ? 3 : routes.length > 8 ? 2 : 1;
   const rowGap = endpointRows === 3 ? 37 : 44;
-  radius = Math.min(adventure ? 22 : 20, lane * (endpointRows === 3 ? .93 : endpointRows === 2 ? .84 : .46));
+  radius = Math.min(adventure ? 27 : 20, lane * (endpointRows === 3 ? .93 : endpointRows === 2 ? .84 : .43));
   const columns = trayColumns();
-  const trayHeight = 57 + (Math.ceil(tiles.length / columns) - 1) * 47;
+  const tileTop = adventure ? 34 : 28;
+  const trayHeight = (adventure ? 68 : 57) + (Math.ceil(tiles.length / columns) - 1) * 47;
   const trayTop = height - trayHeight;
   tiles.forEach((tile, i) => {
     const row = Math.floor(i / columns);
     const rowCount = Math.min(columns, tiles.length - row * columns);
-    tile.point = {x:(i % columns + .5) * width / rowCount, y:trayTop + 28 + row * 47};
+    tile.point = {x:(i % columns + .5) * width / rowCount, y:trayTop + tileTop + row * 47};
   });
   for (const [index, route] of routes.entries()) {
     const startX = inset + (index + .5) * lane;
     const endX = inset + (route.exit + .5) * lane;
-    const startY = 25 + index % endpointRows * rowGap;
-    const endY = trayTop - 25 - route.exit % endpointRows * rowGap;
-    const top = 51 + (endpointRows - 1) * rowGap;
+    const margin = adventure ? radius + 7 : 25;
+    const startY = margin + index % endpointRows * rowGap;
+    const endY = trayTop - margin - route.exit % endpointRows * rowGap;
+    const top = (adventure ? margin + 18 : 51) + (endpointRows - 1) * rowGap;
     const bottom = trayTop - top;
     route.points = Array.from({length:steps + 1}, (_, i) => {
       const t = i / steps;
@@ -511,35 +594,75 @@ function trayColumns() {
 }
 
 function tileRadius() {
-  return Math.min(adventure ? 22 : 19, width / trayColumns() * .43);
+  return Math.min(adventure ? 27 : 19, width / trayColumns() * .43);
+}
+
+function startTrailGuide() {
+  guideStarted = reducedMotion.matches ? 0 : performance.now();
+  draw();
+  if (guideStarted) queueTrailFrame();
+}
+
+function stopTrailMotion() {
+  if (trailFrame !== null) cancelAnimationFrame(trailFrame);
+  trailFrame = null;
+  guideStarted = 0;
+}
+
+function queueTrailFrame() {
+  if (trailFrame !== null) return;
+  trailFrame = requestAnimationFrame(now => {
+    trailFrame = null;
+    for (const route of routes) {
+      if (route.litAt && now >= route.litAt + 650) {
+        route.litAt = 0;
+        lightTrail(route);
+      }
+    }
+    if (now >= guideStarted + 1050) guideStarted = 0;
+    draw();
+    if (guideStarted || routes.some(route => route.litAt)) queueTrailFrame();
+  });
 }
 
 function draw() {
   const palette = adventure ? lanternPalette : palettes[theme.value];
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   artwork(palette);
-  const divider = tiles[0].point.y - 28;
+  const divider = tiles[0].point.y - (adventure ? 34 : 28);
   ctx.fillStyle = palette.line;
   ctx.fillRect(0, divider, width, 1);
 
   for (const route of routes) stroke(route.points, 0, steps, palette.line, 2);
   if (adventure && guideRoute && !guideRoute.done && guideSteps === 2) {
-    stroke(guideRoute.points, 0, Math.round(steps * .43), "#9b620d", 6);
+    const progress = reducedMotion.matches || !guideStarted ? 1 : Math.min(1, (performance.now() - guideStarted) / 1050);
+    const end = Math.round(steps * progress);
+    stroke(guideRoute.points, 0, end, "#f7d578", 12);
+    stroke(guideRoute.points, 0, end, "#916014", 4);
   }
   routes.forEach(route => {
     if (!route.done) return;
-    const color = letterColor(route);
+    const progress = route.litAt ? Math.min(1, (performance.now() - route.litAt) / 650) : 1;
+    const end = Math.round(steps * progress);
+    const color = adventure ? "#986014" : letterColor(route);
     ctx.globalAlpha = .23;
-    stroke(route.points, 0, steps, color, 10);
+    stroke(route.points, 0, end, adventure ? "#efad1d" : color, adventure ? 15 : 10);
     ctx.globalAlpha = 1;
-    stroke(route.points, 0, steps, color, 4);
+    stroke(route.points, 0, end, color, 4);
+    if (route.litAt) {
+      const tip = route.points[end];
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffcc55";
+      ctx.fill();
+    }
   });
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const hovered = drag?.moved && findTarget(drag.point);
   for (const route of routes) {
-    const color = letterColor(route);
+    const color = ringColor(route, palette);
     if (adventure && route === guideRoute && !route.done) {
       ctx.beginPath();
       ctx.arc(route.points[0].x, route.points[0].y, radius + 6, 0, Math.PI * 2);
@@ -552,15 +675,15 @@ function draw() {
   }
   for (const tile of tiles) {
     if (tile.route.done || (tile === drag?.tile && drag.moved)) continue;
-    if (adventure && tile === selectedTile) {
+    if (adventure && (tile === selectedTile || (tile.route === guideRoute && guideSteps === 2))) {
       ctx.beginPath();
       ctx.arc(tile.point.x, tile.point.y, tileRadius() + 4, 0, Math.PI * 2);
       ctx.fillStyle = "#f5d479";
       ctx.fill();
     }
-    chip(tile.point, tile.route.letter.toLowerCase(), tileRadius(), palette, letterColor(tile.route));
+    chip(tile.point, tile.route.letter.toLowerCase(), tileRadius(), palette, ringColor(tile.route, palette));
   }
-  if (drag?.moved) chip(drag.point, drag.tile.route.letter.toLowerCase(), tileRadius(), palette, letterColor(drag.tile.route));
+  if (drag?.moved) chip(drag.point, drag.tile.route.letter.toLowerCase(), tileRadius(), palette, ringColor(drag.tile.route, palette));
   for (const spark of sparks) {
     ctx.globalAlpha = spark.opacity;
     ctx.fillStyle = spark.color;
@@ -592,7 +715,27 @@ function soundEnabled() {
 
 function stopSounds() {
   soundPlayer.pause();
+  trailVoice.pause();
+  voiceFollowup = "";
 }
+
+function playTrailVoice(clip, followup = "") {
+  if (!clip || !soundEnabled()) return;
+  firstPromptPending = false;
+  voiceFollowup = followup;
+  const source = "voice/" + clip + ".mp3";
+  if (trailVoice.getAttribute("src") !== source) trailVoice.src = source;
+  else trailVoice.currentTime = 0;
+  trailVoice.play().catch(() => {});
+}
+
+trailVoice.addEventListener("ended", () => {
+  if (adventure && voiceFollowup) playTrailVoice(voiceFollowup);
+});
+trailListen.addEventListener("click", () => {
+  if (!soundEnabled()) soundToggle.setAttribute("aria-pressed", "true");
+  playTrailVoice(trailPrompt);
+});
 
 function waveUrl(samples) {
   const bytes = new ArrayBuffer(44 + samples.length * 2);
@@ -755,7 +898,8 @@ function fireworkSounds(bursts) {
 soundToggle.addEventListener("click", () => {
   const enabled = !soundEnabled();
   soundToggle.setAttribute("aria-pressed", String(enabled));
-  if (enabled) matchChime();
+  if (enabled && adventure) playTrailVoice(trailPrompt);
+  else if (enabled) matchChime();
   else stopSounds();
 });
 
@@ -841,7 +985,7 @@ function distance(a, b) {
 }
 
 function findTarget(point) {
-  let closest = radius + 7;
+  let closest = radius + (adventure ? 13 : 7);
   let target;
   for (const route of routes) {
     const gap = distance(point, route.points[steps]);
@@ -850,6 +994,17 @@ function findTarget(point) {
     target = route;
   }
   return target;
+}
+
+function lightTrail(route) {
+  trailLights.children[route.lightIndex].classList.add("lit");
+  if (!routes.every(item => item.done && !item.litAt)) return;
+  trailScene.dataset.complete = "true";
+  if (stopIndex !== 0) trailShell.src = "../games/shells-friends/shell-look.webp";
+  trailGuide.textContent = stops[stopIndex].reward;
+  status.textContent = stops[stopIndex].reward;
+  nextTrail.textContent = stopIndex === stops.length - 1 ? "Play Again" : "Next Trail";
+  nextTrail.hidden = false;
 }
 
 function matchTile(tile, target) {
@@ -866,17 +1021,21 @@ function matchTile(tile, target) {
       if (guideRoute === target) {
         guideRoute = null;
         guideSteps = 0;
-        if (stopIndex === 0) trailGuide.textContent = "Keep matching to light the bridge for Shell.";
       }
-      trailLights.children[done - 1].classList.add("lit");
+      target.lightIndex = done - 1;
+      if (stopIndex === 0) {
+        const next = routes.find(route => !route.done)?.letter.toLowerCase();
+        trailPrompt = complete ? "bridge" : "find-" + next;
+        trailGuide.textContent = complete ? "Watch Shell cross!" : "Find little " + next + ".";
+        playTrailVoice("match-" + target.letter.toLowerCase(), complete ? "bridge" : "");
+      }
       if (complete) {
-        trailScene.dataset.complete = "true";
-        trailShell.src = "../games/shells-friends/shell-look.webp";
-        trailGuide.textContent = stops[stopIndex].reward;
-        status.textContent = stops[stopIndex].reward;
         trailHint.disabled = true;
-        nextTrail.textContent = stopIndex === stops.length - 1 ? "Play Again" : "Next Trail";
-        nextTrail.hidden = false;
+      }
+      if (reducedMotion.matches) lightTrail(target);
+      else {
+        target.litAt = performance.now();
+        queueTrailFrame();
       }
       matchChime();
     } else if (complete) {
@@ -897,9 +1056,10 @@ function matchTile(tile, target) {
 board.addEventListener("pointerdown", event => {
   if (drag || event.button !== 0 || !clockAllowsPlay()) return;
   const point = position(event);
-  const tile = tiles.find(item => !item.route.done && distance(point, item.point) <= tileRadius() + 2);
+  const tile = tiles.find(item => !item.route.done && distance(point, item.point) <= tileRadius() + (adventure ? 4 : 2));
   if (!tile && (!adventure || !selectedTile || !findTarget(point))) return;
   board.setPointerCapture(event.pointerId);
+  if (adventure && firstPromptPending) playTrailVoice(trailPrompt);
   startClock();
   if (!boardStarted) {
     boardStarted = true;
@@ -955,6 +1115,7 @@ trailHint.addEventListener("click", showTrailHint);
 nextTrail.addEventListener("click", () => {
   stopIndex = (stopIndex + 1) % stops.length;
   makeTrailBoard();
+  playTrailVoice(trailPrompt);
   trailHint.focus({ preventScroll:true });
 });
 document.querySelector("#new").addEventListener("click", makeBoard);
