@@ -43,7 +43,7 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 .trail-scene::before { content:""; position:absolute; z-index:-1; inset:0; opacity:.14;
   background:center 55% / cover url("../games/shells-friends/pond.webp"); }
 .trail-scene[data-complete="true"] { background:linear-gradient(145deg,#234e49,#526e38 65%,#8d6935) }
-.trail-scene[data-stop="1"]::before { background-image:url("../games/shells-friends/garden.webp") }
+.trail-scene[data-stop="meadow"]::before { background-image:url("../games/shells-friends/garden.webp") }
 .trail-scene[data-complete="true"]::before { opacity:.32 }
 .trail-shell { width:100%; height:94px; object-fit:contain }
 .trail-scene h2 { font-size:clamp(1.2rem,4.8vw,1.8rem); margin:0 0 4px }
@@ -52,17 +52,17 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 .trail-light { width:14px; height:16px; border-radius:4px; background:#1e3434; border:1px solid #adc4ae }
 .trail-light.lit { background:#ffda79; border-color:#ffe5a1; box-shadow:0 0 10px #ffcc60 }
 .trail-scene { display:block; padding:12px 16px 0 }
-.trail-scene[data-stop="0"]::before, .trail-scene[data-stop="1"]::before { opacity:.44 }
+.trail-scene[data-stop="bridge"]::before, .trail-scene[data-stop="meadow"]::before { opacity:.44 }
 .trail-copy {
   padding:7px 12px; width:fit-content; max-width:100%; border-radius:11px; background:#111e2deb
 }
 .trail-stage { position:relative; height:117px; margin:0 -16px; overflow:hidden }
 .trail-stage .trail-shell { position:absolute; left:3%; bottom:12px; width:clamp(66px,12vw,112px); height:94px; z-index:2 }
-.trail-scene[data-stop="0"] .trail-stage::before {
+.trail-scene[data-stop="bridge"] .trail-stage::before {
   content:""; position:absolute; inset:64% 0 0;
   background:repeating-linear-gradient(165deg,transparent 0 23px,#a1e5f425 24px 25px,transparent 26px 48px),linear-gradient(#1f5666,#12354d)
 }
-.trail-scene[data-stop="0"] .trail-stage::after {
+.trail-scene[data-stop="bridge"] .trail-stage::after {
   content:""; position:absolute; inset:66% 0 0;
   background:linear-gradient(#536d36 0 10%,#25382a 10%) left / 22% 100% no-repeat,
     linear-gradient(#536d36 0 10%,#25382a 10%) right / 22% 100% no-repeat
@@ -72,50 +72,51 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   background:repeating-linear-gradient(90deg,#a96b3d 0 13px,#794926 13px 15px);
   box-shadow:0 6px 9px #0c2038a0 }
 .trail-stage .trail-lights { position:absolute; z-index:1; inset:auto 17% 31px; justify-content:space-around; margin:0 }
-.trail-scene[data-stop="0"] .trail-light {
+.trail-scene[data-stop="bridge"] .trail-light {
   position:relative; width:19px; height:24px; border:2px solid #3e291c; border-radius:6px;
   background:#665b48; transition:background-color .2s, box-shadow .2s
 }
-.trail-scene[data-stop="0"] .trail-light::after {
+.trail-scene[data-stop="bridge"] .trail-light::after {
   content:""; position:absolute; width:5px; height:10px; top:100%; left:calc(50% - 2.5px); background:#6d4834
 }
-.trail-scene[data-stop="0"] .trail-light.lit {
+.trail-scene[data-stop="bridge"] .trail-light.lit {
   background:#fff0ac; box-shadow:0 0 13px 4px #ffc354, 0 0 29px 9px #ffb24775
 }
-.trail-scene[data-stop="1"] .trail-lights { inset:auto 8% 35px 24% }
-.trail-scene[data-stop="1"] .trail-light { width:11px; height:11px; border-radius:50%; border-color:#b6c7a4; opacity:.65 }
-.trail-scene[data-stop="1"] .trail-light.lit {
+.trail-scene[data-stop="meadow"] .trail-lights { inset:auto 8% 35px 24% }
+.trail-scene[data-stop="meadow"] .trail-light { width:11px; height:11px; border-radius:50%; border-color:#b6c7a4; opacity:.65 }
+.trail-scene[data-stop="meadow"] .trail-light.lit {
   opacity:1; animation:firefly-rise .65s ease-out both; box-shadow:0 0 12px 5px #ebff79
 }
-.trail-scene[data-stop="1"] .trail-light:nth-child(even) { --rise:-39px; --drift:8px }
+.trail-scene[data-stop="meadow"] .trail-light:nth-child(even) { --rise:-39px; --drift:8px }
 @keyframes firefly-rise { to { transform:translate(var(--drift,-8px), var(--rise,-22px)) } }
-.trail-scene[data-stop="2"] { background:linear-gradient(155deg,#263d32,#344a33 63%,#59442a) }
-.trail-scene[data-stop="2"]::before { content:none }
-.trail-scene[data-stop="2"] .trail-stage {
+.trail-scene[data-stop="camp"] { background:linear-gradient(155deg,#263d32,#344a33 63%,#59442a) }
+.trail-scene[data-stop="camp"]::before { content:none }
+.trail-scene[data-stop="camp"] .trail-stage {
   --tent-entrance:78%;
   height:clamp(145px,26vw,244px);
   background:#665037 url("campsite.webp") right bottom / 100% 100% no-repeat;
 }
-.trail-scene[data-stop="2"] .trail-stage .trail-shell { bottom:8% }
-.trail-scene[data-stop="2"] .trail-lights {
+.trail-scene[data-stop="camp"] .trail-stage .trail-shell { bottom:8% }
+.trail-scene[data-stop="camp"] .trail-lights {
   left:16%; right:25%; bottom:23px;
 }
-.trail-scene[data-stop="2"] .trail-light {
+.trail-scene[data-stop="camp"] .trail-light {
   position:relative; width:14px; height:17px; border:2px solid #483325;
   border-radius:4px; background:#776045;
 }
-.trail-scene[data-stop="2"] .trail-light::after {
+.trail-scene[data-stop="camp"] .trail-light::after {
   content:""; position:absolute; top:100%; left:calc(50% - 2px);
   width:4px; height:10px; background:#4f3728;
 }
-.trail-scene[data-stop="2"] .trail-light.lit {
+.trail-scene[data-stop="camp"] .trail-light.lit {
   background:#ffe29a; border-color:#9d612e;
   box-shadow:0 0 9px 2px #ffb84f, 0 0 18px 6px #ffb84f55;
 }
-.trail-scene[data-stop="2"][data-complete="true"] .trail-shell {
+.trail-scene[data-stop="camp"][data-complete="true"] .trail-shell {
   left:calc(var(--tent-entrance) - clamp(33px,6vw,56px)); bottom:24%;
   animation:walk-to-camp 2.1s ease-in-out both
 }
+.trail-scene[data-stop="camp"][data-returned="true"] .trail-shell { animation:none }
 @keyframes walk-to-camp {
   0% { left:3%; bottom:8%; transform:translateY(0) }
   16%, 43%, 71% { transform:translateY(-5px) rotate(-3deg) }
@@ -123,7 +124,35 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   77% { bottom:8% }
   100% { left:calc(var(--tent-entrance) - clamp(33px,6vw,56px)); bottom:24%; transform:translateY(0) }
 }
-.trail-scene[data-stop="0"][data-complete="true"] .trail-shell {
+.trail-scene[data-chapter] { background:linear-gradient(155deg,#263d32,#344a33 63%,#59442a) }
+.trail-scene[data-chapter]::before { content:none }
+.trail-scene[data-chapter] .trail-stage {
+  height:clamp(142px,23vw,215px);
+  background:#665037 url("lantern-woods.webp") right bottom / 100% 100% no-repeat;
+}
+.trail-scene[data-chapter="rascal"] .trail-stage { background-image:url("rascals-campsite.webp") }
+.trail-scene[data-chapter="return"][data-complete="true"] .trail-stage { background-image:url("campsite.webp") }
+.trail-scene[data-chapter] .trail-lights { bottom:18px; right:24%; left:18% }
+.trail-scene[data-chapter] .trail-light { border-color:#64432d; background:#62513b }
+.trail-scene[data-chapter] .trail-light.lit { background:#ffe29a; border-color:#bc823e; box-shadow:0 0 9px 3px #ffc45a }
+.trail-scene[data-chapter] .trail-shell { bottom:6% }
+.trail-guest {
+  position:absolute; z-index:3; object-fit:contain; object-position:bottom; bottom:11%; width:clamp(52px,10vw,101px); height:67%;
+}
+.trail-squirrel { left:71% }
+.trail-scene[data-chapter="question"] .trail-squirrel,
+.trail-scene[data-chapter="clearing"] .trail-squirrel { left:29% }
+.trail-squirrels { left:52%; width:clamp(100px,26vw,230px) }
+.trail-rascal { left:70%; bottom:16%; width:clamp(69px,15vw,133px) }
+.trail-scene[data-complete="true"][data-chapter="woods"] .trail-squirrel,
+.trail-scene[data-complete="true"][data-chapter="rascal"] .trail-rascal {
+  animation:guest-appears .45s cubic-bezier(.18,.82,.32,1.24) both;
+}
+@keyframes guest-appears {
+  from { opacity:0; transform:translateY(45%) scale(.65) }
+  to { opacity:1; transform:translateY(0) scale(1) }
+}
+.trail-scene[data-stop="bridge"][data-complete="true"] .trail-shell {
   left:calc(96% - clamp(66px,12vw,112px)); animation:cross-bridge 2.25s ease-in-out both
 }
 @keyframes cross-bridge {
@@ -134,10 +163,12 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
 }
 #trail-listen { background:#20314a; color:#f6f7fc }
 @media (prefers-reduced-motion:reduce) {
-  .trail-scene[data-stop="0"][data-complete="true"] .trail-shell,
-  .trail-scene[data-stop="2"][data-complete="true"] .trail-shell,
-  .trail-scene[data-stop="1"] .trail-light.lit { animation:none }
-  .trail-scene[data-stop="1"] .trail-light.lit { transform:translate(var(--drift,-8px), var(--rise,-22px)) }
+  .trail-scene[data-stop="bridge"][data-complete="true"] .trail-shell,
+  .trail-scene[data-stop="camp"][data-complete="true"] .trail-shell,
+  .trail-scene[data-stop="meadow"] .trail-light.lit,
+  .trail-scene[data-complete="true"][data-chapter="woods"] .trail-squirrel,
+  .trail-scene[data-complete="true"][data-chapter="rascal"] .trail-rascal { animation:none }
+  .trail-scene[data-stop="meadow"] .trail-light.lit { transform:translate(var(--drift,-8px), var(--rise,-22px)) }
 }
 .trail-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:9px 0 }
 .trail-tools small { flex-basis:100%; color:#d8e4f1 }
@@ -148,7 +179,7 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
   .trail-shell { height:73px }
   .trail-stage { height:93px }
   .trail-stage .trail-shell { height:73px }
-  .trail-scene[data-stop="2"] .trail-stage { --tent-entrance:73%; background-size:cover }
+  .trail-scene[data-stop="camp"] .trail-stage { --tent-entrance:73%; background-size:cover }
 }
 </style>
 </head>
@@ -169,6 +200,9 @@ canvas.dense-board { height:clamp(540px,72svh,760px) }
     <div id="bridge-deck" class="bridge-deck"></div>
     <div id="trail-lights" class="trail-lights"></div>
     <img class="trail-shell" id="trail-shell" src="../games/shells-friends/shell-point.webp" alt="" width="112" height="94">
+    <img class="trail-guest trail-squirrel" id="trail-squirrel" alt="" hidden>
+    <img class="trail-guest trail-squirrels" id="trail-squirrels" alt="" hidden>
+    <img class="trail-guest trail-rascal" id="trail-rascal" alt="" hidden>
   </div>
 </section>
 <div class="trail-tools" id="trail-tools">
@@ -244,18 +278,43 @@ const trailHint = document.querySelector("#trail-hint");
 const trailListen = document.querySelector("#trail-listen");
 const trailVoice = document.querySelector("#trail-voice");
 const bridgeDeck = document.querySelector("#bridge-deck");
+const trailSquirrel = document.querySelector("#trail-squirrel");
+const trailSquirrels = document.querySelector("#trail-squirrels");
+const trailRascal = document.querySelector("#trail-rascal");
 const trailInstructions = document.querySelector("#trail-instructions");
 const nextTrail = document.querySelector("#next-trail");
 const challengeGuide = document.querySelector("#challenge-guide");
 const challengeControls = document.querySelector("#challenge-controls");
-const stops = [
-  { name:"Lantern Bridge", letters:"MAS", exits:[0, 1, 2], reward:"The lanterns are lit. The bridge is open!" },
-  { name:"Firefly Meadow", letters:"BCDFT", exits:[1, 0, 2, 3, 4], reward:"The fireflies are out! Shell can see the way to camp." },
-  { name:"Shell’s Campsite", letters:"GPBRN", exits:[1, 0, 2, 4, 3], reward:"You lit the trail! Shell made it to the tent." }
-];
+const stops = {
+  bridge: { name:"Lantern Bridge", letters:"MAS", exits:[0, 1, 2], intro:"Find little m. Follow the glowing trail from big M.",
+    voice:"find-m", reward:"The lanterns are lit. The bridge is open!", next:"meadow" },
+  meadow: { name:"Firefly Meadow", letters:"BCDFT", exits:[1, 0, 2, 3, 4], intro:"Match the letters to free the fireflies.",
+    voice:"meadow", reward:"The fireflies are out! Shell can see the way to camp.", next:"camp" },
+  camp: { name:"Shell’s Campsite", letters:"GPBRN", exits:[1, 0, 2, 4, 3], intro:"Match the letters to light up camp.",
+    voice:"camp", reward:"Shell made it to the tent. Let’s find Rascal and his pals, the squirrels!",
+    endVoice:"rascal-invite", next:"woods", action:"Find Rascal" },
+  woods: { name:"Lantern Woods", chapter:"woods", letters:"LMOT", exits:[1, 0, 3, 2],
+    intro:"Match the letters to light the winding path to Rascal.", voice:"find-rascal", firstMatchVoice:true,
+    reward:"A squirrel pops out. “Hi! Are you looking for Rascal?”", endVoice:"squirrel-question",
+    next:"question", action:"Answer Squirrel" },
+  question: { name:"A Squirrel’s Question", chapter:"question", words:["YES", "NO"], exits:[0, 1],
+    intro:"“Hi! Are you looking for Rascal?” Match one answer to choose where to go.", voice:"squirrel-question",
+    choices:{ YES:"clearing", NO:"returnTrail" } },
+  returnTrail: { name:"Back to Shell’s Campsite", chapter:"return", letters:"HKNT", exits:[1, 0, 2, 3],
+    intro:"Match the letters to light the way back to Shell’s campsite.", voice:"return-to-camp",
+    reward:"There’s Shell’s tent. You found your way back!", next:"camp", action:"Back to Camp" },
+  clearing: { name:"Squirrel Clearing", chapter:"clearing", letters:"FNPST", exits:[1, 0, 2, 4, 3],
+    intro:"The first squirrel leads you to his pals. “Have any of you seen Rascal?”", voice:"squirrel-asks",
+    reward:"The squirrels point the way to Rascal’s campsite.", endVoice:"rascal-directions",
+    next:"rascal", action:"Rascal’s Campsite" },
+  rascal: { name:"Rascal’s Campsite", chapter:"rascal", letters:"RASCL", exits:[1, 0, 2, 4, 3],
+    intro:"Follow the letter trails to the blue tent. Who’s waiting there?", voice:"rascal-directions",
+    reward:"There’s Rascal! You found him!", endVoice:"found-rascal", next:"bridge", action:"Play Again" }
+};
 const lanternPalette = { paper:"#f8f4de", line:"#738474", chip:"#fffdf1", ink:"#183b31" };
 let adventure = true;
-let stopIndex = 0;
+let stopId = "bridge";
+let leavingChoice = false;
 let selectedTile = null;
 let guideRoute = null;
 let guideSteps = 0;
@@ -289,7 +348,7 @@ function letterColor(route) {
 }
 
 function ringColor(route, palette) {
-  if (adventure && stopIndex > 0 && !route.done && (route !== guideRoute || guideSteps < 2)) return palette.line;
+  if (adventure && stopId !== "bridge" && !route.done && (route !== guideRoute || guideSteps < 2)) return palette.line;
   return letterColor(route);
 }
 const steps = 160;
@@ -428,16 +487,17 @@ function makeBoard() {
 }
 
 function makeTrailBoard() {
-  const stop = stops[stopIndex];
+  const stop = stops[stopId];
   boardStarted = false;
   selectedTile = null;
   misses = 0;
-  routes = [...stop.letters].map((letter, index) => ({
+  leavingChoice = false;
+  routes = (stop.words ?? [...(stop.letters ?? "")]).map((letter, index) => ({
     letter, exit:stop.exits[index], colorIndex:index, done:false, bend:index % 2 ? .30 : -.30
   }));
   tiles = routes.map(route => ({ route }));
   shuffle(tiles);
-  guideRoute = stopIndex === 0 ? routes[0] : null;
+  guideRoute = stopId === "bridge" ? routes[0] : null;
   guideSteps = guideRoute ? 2 : 0;
   stopFireworks();
   stopTrailMotion();
@@ -445,17 +505,22 @@ function makeTrailBoard() {
   resetClock(false);
   board.classList.remove("dense-board");
   trailScene.dataset.complete = "false";
-  trailScene.dataset.stop = stopIndex;
-  bridgeDeck.hidden = stopIndex !== 0;
+  delete trailScene.dataset.returned;
+  trailScene.dataset.stop = stopId;
+  if (stop.chapter) trailScene.dataset.chapter = stop.chapter;
+  else delete trailScene.dataset.chapter;
+  bridgeDeck.hidden = stopId !== "bridge";
+  trailSquirrel.hidden = stopId !== "question" && stopId !== "clearing";
+  trailSquirrels.hidden = stopId !== "clearing";
+  trailRascal.hidden = true;
+  if (stopId === "woods") trailSquirrel.src = "squirrel.webp";
+  if (stopId === "clearing") trailSquirrels.src = "squirrel-pals.webp";
+  if (stopId === "rascal") trailRascal.src = "../games/shells-friends/rascal.webp";
   trailShell.src = "../games/shells-friends/shell-point.webp";
   trailTitle.textContent = stop.name;
-  trailPrompt = ["find-m", "meadow", "camp"][stopIndex];
-  firstPromptPending = stopIndex === 0;
-  trailGuide.textContent = [
-    "Find little m. Follow the glowing trail from big M.",
-    "Match the letters to free the fireflies.",
-    "Match the letters to light up camp."
-  ][stopIndex];
+  setTrailPrompt(stop.voice);
+  firstPromptPending = stopId === "bridge";
+  trailGuide.textContent = stop.intro;
   trailLights.replaceChildren(...routes.map(() => {
     const light = document.createElement("span");
     light.className = "trail-light";
@@ -465,7 +530,11 @@ function makeTrailBoard() {
   trailHint.hidden = false;
   trailHint.disabled = false;
   trailInstructions.hidden = false;
-  status.textContent = "0 of " + routes.length + (stopIndex === 1 ? " fireflies freed." : " lanterns lit.");
+  trailInstructions.textContent = stop.choices
+    ? "Tap or drag yes to the YES trail, or no to the NO trail."
+    : "Tap a little letter, then tap the end of its trail. You can also drag it.";
+  status.textContent = stop.choices ? "Choose Yes or No."
+    : "0 of " + routes.length + (stopId === "meadow" ? " fireflies freed." : " lanterns lit.");
   layout();
   if (guideRoute) startTrailGuide();
 }
@@ -476,7 +545,9 @@ function showTrailHint() {
   guideSteps = 2;
   guideRoute = route;
   const small = route.letter.toLowerCase();
-  status.textContent = "Follow the glowing trail from big " + route.letter + ". Bring little " + small + " to the open end.";
+  status.textContent = stops[stopId].choices
+    ? "Follow the " + route.letter + " trail. Bring " + small + " to the open end to choose it."
+    : "Follow the glowing trail from big " + route.letter + ". Bring little " + small + " to the open end.";
   startTrailGuide();
   if (firstPromptPending) playTrailVoice(trailPrompt);
 }
@@ -621,7 +692,8 @@ function chip(point, letter, radius, palette, border, filled = true) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = palette.ink;
-  ctx.font = "750 " + Math.round(radius * 1.1) + "px system-ui";
+  const fontScale = letter.length > 1 ? .72 : 1.1;
+  ctx.font = "750 " + Math.round(radius * fontScale) + "px system-ui";
   ctx.fillText(letter, point.x, point.y + 1);
 }
 
@@ -753,6 +825,13 @@ function stopSounds() {
   soundPlayer.pause();
   trailVoice.pause();
   voiceFollowup = "";
+}
+
+function setTrailPrompt(clip) {
+  trailPrompt = clip;
+  const speaker = clip.startsWith("squirrel-") ? "Squirrel" : "Shell";
+  trailListen.textContent = "🔊 Hear " + speaker;
+  trailListen.setAttribute("aria-label", "Hear " + speaker + " again");
 }
 
 function playTrailVoice(clip, followup = "") {
@@ -1034,12 +1113,23 @@ function findTarget(point) {
 
 function lightTrail(route) {
   trailLights.children[route.lightIndex].classList.add("lit");
+  const stop = stops[stopId];
+  if (stop.choices) {
+    enterTrail(stop.choices[route.letter]);
+    return;
+  }
   if (!routes.every(item => item.done && !item.litAt)) return;
   trailScene.dataset.complete = "true";
-  if (stopIndex === 1) trailShell.src = "../games/shells-friends/shell-look.webp";
-  trailGuide.textContent = stops[stopIndex].reward;
-  status.textContent = stops[stopIndex].reward;
-  nextTrail.textContent = stopIndex === stops.length - 1 ? "Play Again" : "Next Trail";
+  if (stopId === "meadow") trailShell.src = "../games/shells-friends/shell-look.webp";
+  if (stopId === "woods") trailSquirrel.hidden = false;
+  if (stopId === "rascal") trailRascal.hidden = false;
+  if (stop.endVoice) {
+    setTrailPrompt(stop.endVoice);
+    playTrailVoice(trailPrompt);
+  }
+  trailGuide.textContent = stop.reward;
+  status.textContent = stop.reward;
+  nextTrail.textContent = stop.action ?? "Next Trail";
   nextTrail.hidden = false;
 }
 
@@ -1052,6 +1142,11 @@ function matchTile(tile, target) {
     status.textContent = complete ? "Board complete! You matched every letter."
       : target.letter + " matches " + tile.route.letter.toLowerCase() + ". " + done + " of " + routes.length + " matched.";
     if (adventure) {
+      const stop = stops[stopId];
+      if (stop.choices) {
+        leavingChoice = true;
+        status.textContent = "You chose " + (target.letter === "YES" ? "Yes." : "No.");
+      }
       selectedTile = null;
       misses = 0;
       if (guideRoute === target) {
@@ -1059,21 +1154,22 @@ function matchTile(tile, target) {
         guideSteps = 0;
       }
       target.lightIndex = done - 1;
-      if (stopIndex === 0) {
+      if (stopId === "bridge") {
         const next = routes.find(route => !route.done)?.letter.toLowerCase();
-        trailPrompt = complete ? "bridge" : "find-" + next;
+        setTrailPrompt(complete ? "bridge" : "find-" + next);
         trailGuide.textContent = complete ? "Watch Shell cross!" : "Find little " + next + ".";
         playTrailVoice("match-" + target.letter.toLowerCase(), complete ? "bridge" : "");
       }
-      if (complete) {
+      if (stop.firstMatchVoice && done === 1) playTrailVoice(trailPrompt);
+      if (complete || leavingChoice) {
         trailHint.disabled = true;
       }
+      matchChime();
       if (reducedMotion.matches) lightTrail(target);
       else {
         target.litAt = performance.now();
         queueTrailFrame();
       }
-      matchChime();
     } else if (complete) {
       stopClock();
       celebrate();
@@ -1090,7 +1186,7 @@ function matchTile(tile, target) {
 }
 
 board.addEventListener("pointerdown", event => {
-  if (drag || event.button !== 0 || !clockAllowsPlay()) return;
+  if (drag || (adventure && leavingChoice) || event.button !== 0 || !clockAllowsPlay()) return;
   const point = position(event);
   const tile = tiles.find(item => !item.route.done && distance(point, item.point) <= tileRadius() + (adventure ? 4 : 2));
   if (!tile && (!adventure || !selectedTile || !findTarget(point))) return;
@@ -1126,7 +1222,10 @@ board.addEventListener("pointerup", event => {
       }
     }
     selectedTile = tile;
-    status.textContent = "Little " + tile.route.letter.toLowerCase() + " is ready. Tap its trail’s open end.";
+    const word = tile.route.letter.toLowerCase();
+    status.textContent = stops[stopId].choices
+      ? "Tap the open end of the " + tile.route.letter + " trail to choose " + word + "."
+      : "Little " + word + " is ready. Tap its trail’s open end.";
   } else {
     if (adventure && fromTile && selectedTile !== tile) {
       selectedTile = tile;
@@ -1148,11 +1247,28 @@ board.addEventListener("lostpointercapture", cancel);
 trailMode.addEventListener("click", () => setMode(true));
 challengeMode.addEventListener("click", () => setMode(false));
 trailHint.addEventListener("click", showTrailHint);
-nextTrail.addEventListener("click", () => {
-  stopIndex = (stopIndex + 1) % stops.length;
+function enterTrail(destination) {
+  const returningToCamp = stopId === "returnTrail" && destination === "camp";
+  stopId = destination;
   makeTrailBoard();
-  playTrailVoice(trailPrompt);
-  trailHint.focus({ preventScroll:true });
+  if (returningToCamp) {
+    trailScene.dataset.returned = "true";
+    routes.forEach((route, i) => {
+      route.done = true;
+      route.lightIndex = i;
+      trailLights.children[i].classList.add("lit");
+    });
+    trailHint.disabled = true;
+    lightTrail(routes.at(-1));
+    draw();
+  } else if (!stops[stopId].firstMatchVoice && !stops[stopId].choices) {
+    playTrailVoice(trailPrompt);
+  }
+  (returningToCamp ? nextTrail : trailHint).focus({ preventScroll:true });
+}
+
+nextTrail.addEventListener("click", () => {
+  enterTrail(stops[stopId].next);
 });
 document.querySelector("#new").addEventListener("click", makeBoard);
 level.addEventListener("change", makeBoard);
