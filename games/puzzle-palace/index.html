@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Make a jigsaw puzzle from a photo and play right on your device.">
+<title>Puzzle Palace | AbideCrest Media</title>
+<link rel="canonical" href="https://www.abidecrest.com/games/puzzle-palace/">
+<link rel="stylesheet" href="style.css">
+<script defer src="game.js"></script>
+</head>
+<body>
+<main class="shell">
+  <nav class="site-nav" aria-label="AbideCrest navigation"><a href="../">AbideCrest Games</a></nav>
+  <header>
+    <div class="brand"><div class="mark" aria-hidden="true">✿</div><div><h1>Puzzle Palace</h1><p>Turn a favorite photo into a puzzle.</p></div></div>
+    <div class="photo-actions">
+      <label class="visually-hidden" for="sample">Sample photo</label>
+      <select id="sample">
+        <option value="">Sample photos</option>
+        <option value="alpine-lake.webp">Alpine Lake</option>
+        <option value="harbor-village.webp">Harbor Village</option>
+        <option value="garden-dog.webp">Garden Companion</option>
+        <option value="autumn-garden.webp">Autumn Garden</option>
+      </select>
+      <label class="upload" for="file">Choose photo</label>
+      <input id="file" class="visually-hidden" type="file" accept="image/*">
+    </div>
+  </header>
+  <section class="settings" aria-label="Puzzle settings">
+    <div class="counts" aria-label="Piece count">
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty">
+        <option value="easy">Easy · up to 50</option>
+        <option value="normal">Normal · up to 250</option>
+        <option value="hard">Hard · up to 1,000</option>
+      </select>
+      <label for="count">Pieces</label>
+      <input id="count" type="number" inputmode="numeric" min="2" max="50" step="1" value="12" required>
+      <button id="start" class="primary" type="button">Start puzzle</button>
+    </div>
+    <div id="preview" class="preview" hidden>
+      <img id="photo" alt="Current photograph">
+      <span id="photoName"></span>
+    </div>
+    <p id="notice" role="status"></p>
+  </section>
+  <section id="game" class="game" aria-label="Jigsaw game">
+    <div class="toolbar">
+      <div class="progress"><strong id="progress">0 / 12 placed</strong><progress id="meter" value="0" max="12" aria-label="Pieces placed"></progress></div>
+      <div class="tools">
+        <button id="peek" type="button" aria-pressed="false">Peek</button>
+        <button id="edges" type="button" aria-pressed="false">Edges only</button>
+        <button id="music" type="button" aria-pressed="false">Music</button>
+        <button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button>
+        <label class="visually-hidden" for="theme">Appearance</label>
+        <select id="theme" aria-label="Appearance">
+          <option value="system">System theme</option>
+          <option value="light">Daylight</option>
+          <option value="dark">Night mode</option>
+        </select>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="zoom" aria-label="Board zoom">
+        <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <button id="fit" type="button">Fit</button>
+        <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+      </div>
+      <canvas id="board" tabindex="0" role="application" aria-label="Puzzle board" aria-describedby="instructions keyboard"></canvas>
+      <div id="complete" class="result" role="status" hidden><strong>Puzzle complete!</strong><span id="finished"></span></div>
+    </div>
+    <div class="tray-head">
+      <div><strong>Piece tray</strong><p id="instructions">Drag a piece onto the board, or tap a piece and tap where it goes.</p></div>
+      <div class="tray-nav"><span id="tray-page"></span><button id="prev" type="button" aria-label="Previous pieces">‹</button><button id="next" type="button" aria-label="Next pieces">›</button></div>
+    </div>
+    <div id="tray" aria-label="Loose puzzle pieces"></div>
+    <p id="keyboard" class="visually-hidden">With a piece selected, focus the board and use the arrow keys to move the placement cursor. Press Enter to place it. Press Escape to clear selection.</p>
+  </section>
+  <footer><span id="save-status" role="status">Checking for a saved puzzle…</span><span>Photos you choose and your progress stay in this browser. Your photos are never uploaded to or stored on a server.</span></footer>
+</main>
+<dialog id="replace-puzzle" aria-labelledby="replace-title">
+  <form method="dialog">
+    <h2 id="replace-title">Replace your saved puzzle?</h2>
+    <p>Starting a new puzzle will replace your current progress on this device.</p>
+    <div class="dialog-actions">
+      <button value="keep" autofocus>Keep playing</button>
+      <button class="primary" value="replace">Start new puzzle</button>
+    </div>
+  </form>
+</dialog>
+<audio id="soundtrack" loop preload="none" src="palace-ambient.m4a"></audio>
+</body>
+</html>
