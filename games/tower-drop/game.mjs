@@ -66,6 +66,7 @@ function navigate(puzzle) {
 }
 
 function restart() {
+  if (byId('victory').open) byId('victory').close();
   selected = null;
   hint = null;
   history = [];
@@ -122,6 +123,7 @@ function towerButton(index, dropTower) {
 function render(dropTower = null) {
   const focus = document.activeElement?.id;
   const won = complete(level, state);
+  byId('playPanel').classList.toggle('is-won', won);
   byId('moves').textContent = history.length;
   byId('best').textContent = par;
   byId('undo').disabled = history.length === 0;
@@ -173,6 +175,23 @@ function destinationMessage() {
     : 'This ring has no legal destination. Tap its tower again to deselect it.';
 }
 
+function celebrate() {
+  const count = state.capacity.filter(Boolean).length;
+  const moves = history.length + (history.length === 1 ? ' move' : ' moves');
+  const score = moves + ' with ' + count + ' towers';
+  const matchedPar = count === 3 && history.length === par;
+  message('Solved in ' + score + '.' + (matchedPar ? ' You matched par!' : ''));
+  byId('victoryScore').textContent = score;
+  byId('victoryPar').textContent = matchedPar ? 'You matched the three-tower par!'
+    : 'Three-tower par · ' + par + ' moves';
+  byId('victoryNext').hidden = mode === 'daily';
+  byId('victoryNext').textContent = mode === levels.length - 1 ? 'Daily challenge' : 'Next puzzle';
+  byId('victoryStatus').textContent = '';
+  byId('victoryFallback').hidden = true;
+  byId('victory').showModal();
+  if (mode === 'daily') byId('victoryReplay').focus();
+}
+
 function selectTower(index) {
   if (complete(level, state)) return;
   hint = null;
@@ -195,8 +214,7 @@ function selectTower(index) {
   const dropped = state.next > before.next;
   render(dropped ? from : null);
   if (complete(level, state)) {
-    const count = state.capacity.filter(Boolean).length;
-    message('Solved in ' + history.length + ' moves with ' + count + ' towers.' + (count === 3 && history.length === par ? ' You matched par!' : ''));
+    celebrate();
   } else if (dropped) {
     message('Ring ' + level.drops[before.next] + ' dropped onto tower ' + towerName(from) + '.');
   } else message('Ring ' + state.stacks[index].at(-1) + ' moved to tower ' + towerName(index) + '.');
@@ -220,7 +238,9 @@ byId('hint').addEventListener('click', () => {
   message(hint ? 'Try ' + towerName(hint[0]) + ' → ' + towerName(hint[1]) + '.'
     : 'This board cannot reach the target. Undo a move or open a bonus slot.');
 });
-byId('share').addEventListener('click', async () => {
+async function sharePuzzle(fromVictory) {
+  const fallback = byId(fromVictory ? 'victoryFallback' : 'shareFallback');
+  const input = byId(fromVictory ? 'victoryShareText' : 'shareText');
   const url = challengeURL();
   const count = state.capacity.filter(Boolean).length;
   const text = complete(level, state)
@@ -237,14 +257,22 @@ byId('share').addEventListener('click', async () => {
   }
   try {
     await navigator.clipboard.writeText(shareText);
-    message('Challenge copied.');
+    fallback.hidden = true;
+    if (fromVictory) byId('victoryStatus').textContent = 'Challenge copied.';
+    else message('Challenge copied.');
   } catch {
-    byId('shareFallback').hidden = false;
-    const input = byId('shareText');
+    fallback.hidden = false;
     input.value = shareText;
     input.focus();
     input.select();
   }
+}
+byId('share').addEventListener('click', () => sharePuzzle(false));
+byId('victoryShare').addEventListener('click', () => sharePuzzle(true));
+byId('closeVictory').addEventListener('click', () => byId('victory').close());
+byId('victoryReplay').addEventListener('click', restart);
+byId('victoryNext').addEventListener('click', () => {
+  if (mode !== 'daily') navigate(mode === levels.length - 1 ? 'daily' : mode + 1);
 });
 
 for (const [index, title] of [...levels.map((_, index) => [index, 'Puzzle ' + (index + 1)]), ['daily', 'Daily challenge']]) {

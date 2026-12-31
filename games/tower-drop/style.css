@@ -74,12 +74,60 @@ aside { display: grid; gap: .85rem; }
 #bonusControls { display: flex; flex-wrap: wrap; gap: .4rem; }
 details ul { padding-left: 1.15rem; margin-bottom: 0; }
 details li + li { margin-top: .4rem; }
-#shareFallback { margin-top: .55rem; }
-#shareFallback input { display: block; width: 100%; background: #111817; color: inherit; border: 1px solid var(--line); padding: .5rem; font: inherit; }
+.share-fallback { margin-top: .55rem; }
+.share-fallback input { display: block; width: 100%; background: #111817; color: inherit; border: 1px solid var(--line); padding: .5rem; font: inherit; }
+.play.is-won { border-color: var(--mint); }
+.play.is-won .status { font-weight: 750; }
+.victory {
+  width: min(27rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  color: inherit;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #344e3f, var(--panel) 70%);
+  border: 1px solid #719580;
+  border-radius: 1.25rem;
+  padding: 1.25rem 1rem 1rem;
+  box-shadow: 0 1rem 4rem #0008;
+}
+.victory::backdrop { background: #07100ddb; }
+.victory-close { position: absolute; top: .45rem; right: .45rem; width: 44px; padding: 0; font-size: 1.45rem; }
+.victory h2 { font: bold clamp(2rem, 10vw, 3rem) / 1 Georgia, serif; color: var(--accent); }
+.victory-art { position: relative; width: 10rem; height: 6.7rem; margin: 0 auto .7rem; }
+.victory-stack { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 3px; position: absolute; inset: .45rem 1.45rem 0; border-bottom: 4px solid #799582; }
+.victory-stack .ring { height: 22px; }
+.victory[open] .victory-stack { animation: victory-settle .48s ease-out both; }
+.spark {
+  position: absolute;
+  inset: 55% auto auto 50%;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translate(var(--x), var(--y)) rotate(var(--turn));
+  opacity: .8;
+}
+.spark:nth-child(1) { --x: -69px; --y: -32px; --turn: -35deg; }
+.spark:nth-child(2) { --x: -48px; --y: -54px; --turn: -20deg; background: var(--mint); }
+.spark:nth-child(3) { --x: -76px; --y: 6px; --turn: 55deg; background: #f7adc9; }
+.spark:nth-child(4) { --x: 40px; --y: -50px; --turn: 30deg; }
+.spark:nth-child(5) { --x: 67px; --y: -32px; --turn: 45deg; background: #f7adc9; }
+.spark:nth-child(6) { --x: 68px; --y: 8px; --turn: -47deg; background: var(--mint); }
+.victory[open] .spark { animation: burst .58s .12s ease-out both; }
+@keyframes victory-settle { from { transform: translateY(-18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes burst { from { transform: translate(0, 0) scale(.25); opacity: 0; } }
+#victoryScore { margin: .75rem 0 .25rem; font-size: 1.15rem; font-weight: 750; }
+#victoryPar { margin: 0 0 1.1rem; color: var(--muted); }
+.victory-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
+#victoryNext, #victoryNext:hover { flex: 0 0 100%; background: var(--mint); color: #12201a; font-weight: 750; }
+#victoryStatus { margin: .55rem 0 0; color: var(--mint); font-size: .88rem; }
+#victoryStatus:empty { display: none; }
 @media (max-width: 680px) {
   main { width: min(100% - 1rem, 500px); padding-top: 1.5rem; }
   .game-layout { grid-template-columns: minmax(0, 1fr); }
   .play { padding: .65rem; }
   .tower { grid-template-rows: 90px auto auto; }
 }
-@media (prefers-reduced-motion: reduce) { .drop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .drop, .victory[open] .victory-stack, .victory[open] .spark { animation: none !important; }
+}

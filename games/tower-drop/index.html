@@ -6,8 +6,8 @@
   <title>Tower Drop | AbideCrest Media</title>
   <meta name="description" content="A Tower of Hanoi puzzle with incoming rings. Clear the right tower, beat your best, and share the daily challenge.">
   <link rel="canonical" href="https://www.abidecrest.com/games/tower-drop/">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script type="module" src="game.mjs?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="module" src="game.mjs?v=3"></script>
 </head>
 <body>
   <header class="topbar"><div><a href="../../">AbideCrest Media</a><a href="../">All games</a></div></header>
@@ -16,7 +16,7 @@
     <p class="intro">Move the top ring. Clear a tower. Watch what drops.</p>
     <nav id="puzzles" aria-label="Puzzles"></nav>
     <div class="game-layout">
-      <section class="panel play" aria-labelledby="puzzleTitle">
+      <section class="panel play" id="playPanel" aria-labelledby="puzzleTitle">
         <div class="board-head">
           <div><h2 id="puzzleTitle"></h2><span id="puzzleDate"></span></div>
           <div class="metrics"><div><strong id="moves">0</strong><span>Moves</span></div><div><strong id="best">–</strong><span>3-tower par</span></div></div>
@@ -31,7 +31,7 @@
           <button id="hint" type="button">Hint</button>
           <button id="share" type="button">Share puzzle</button>
         </div>
-        <div id="shareFallback" hidden><label for="shareText">Copy and share</label><input id="shareText" readonly></div>
+        <div id="shareFallback" class="share-fallback" hidden><label for="shareText">Copy and share</label><input id="shareText" readonly></div>
       </section>
       <aside>
         <section class="panel goal-panel" aria-labelledby="goalTitle">
@@ -54,5 +54,25 @@
     </div>
     <noscript>Enable JavaScript to play Tower Drop.</noscript>
   </main>
+  <dialog id="victory" class="victory" aria-labelledby="victoryTitle" aria-describedby="victoryScore victoryPar">
+    <button id="closeVictory" class="victory-close" type="button" aria-label="Close victory screen">×</button>
+    <div class="victory-art" aria-hidden="true">
+      <span class="spark"></span><span class="spark"></span><span class="spark"></span>
+      <span class="spark"></span><span class="spark"></span><span class="spark"></span>
+      <div class="victory-stack">
+        <span class="ring" data-size="4"></span><span class="ring" data-size="3"></span><span class="ring" data-size="1"></span>
+      </div>
+    </div>
+    <h2 id="victoryTitle">Puzzle solved!</h2>
+    <p id="victoryScore"></p>
+    <p id="victoryPar"></p>
+    <div class="victory-actions">
+      <button id="victoryNext" type="button" autofocus>Next puzzle</button>
+      <button id="victoryReplay" type="button">Play again</button>
+      <button id="victoryShare" type="button">Share result</button>
+    </div>
+    <p id="victoryStatus" role="status"></p>
+    <div id="victoryFallback" class="share-fallback" hidden><label for="victoryShareText">Copy and share</label><input id="victoryShareText" readonly></div>
+  </dialog>
 </body>
 </html>
