@@ -98,21 +98,23 @@ function renderGoals() {
 
 function towerButton(index, dropTower) {
   const stack = state.stacks[index];
+  const canLand = selected !== null && !moveError(state, selected, index);
   const button = document.createElement('button');
   button.type = 'button';
   button.id = 'tower-' + index;
   button.className = 'tower';
   button.setAttribute('aria-pressed', String(selected === index));
-  button.setAttribute('aria-label', towerName(index) + ', ' + stack.length + ' of ' + state.capacity[index] + ' slots filled, ' + (stack.length ? 'rings bottom to top: ' + stack.join(', ') : 'empty'));
+  button.setAttribute('aria-label', towerName(index) + ', ' + stack.length + ' of ' + state.capacity[index] + ' slots filled, ' + (stack.length ? 'rings bottom to top: ' + stack.join(', ') : 'empty') + (canLand ? ', valid destination' : ''));
   if (hint?.includes(index)) button.classList.add('hinted');
+  if (canLand) button.classList.add('destination');
   const pieces = document.createElement('span');
   pieces.className = 'stack';
   pieces.append(...stack.map(size => ring(size, dropTower === index)));
   const name = document.createElement('strong');
   name.textContent = towerName(index);
-  const capacity = document.createElement('small');
-  capacity.textContent = stack.length + ' / ' + state.capacity[index];
-  button.append(pieces, name, capacity);
+  const label = document.createElement('small');
+  label.textContent = canLand ? 'Move here' : stack.length + ' / ' + state.capacity[index];
+  button.append(pieces, name, label);
   button.addEventListener('click', () => selectTower(index));
   return button;
 }
@@ -163,19 +165,27 @@ function render(dropTower = null) {
   }
 }
 
+function destinationMessage() {
+  const destinations = state.stacks.flatMap((_, index) =>
+    moveError(state, selected, index) ? [] : [towerName(index)]
+  );
+  return destinations.length ? 'Tap ' + destinations.join(' or ') + ' to move it.'
+    : 'This ring has no legal destination. Tap its tower again to deselect it.';
+}
+
 function selectTower(index) {
   if (complete(level, state)) return;
   hint = null;
   if (selected === null || selected === index) {
     selected = state.stacks[index].length && selected !== index ? index : null;
     render();
-    message(selected === null ? 'Choose a tower with a ring.' : 'Ring ' + state.stacks[index].at(-1) + ' selected. Choose a destination.');
+    message(selected === null ? 'Choose a tower with a ring.' : 'Ring ' + state.stacks[index].at(-1) + ' selected. ' + destinationMessage());
     return;
   }
   const from = selected;
   const error = moveError(state, from, index);
   if (error) {
-    message(error + ' Choose another tower.');
+    message(error + ' ' + destinationMessage());
     return;
   }
   const before = state;
