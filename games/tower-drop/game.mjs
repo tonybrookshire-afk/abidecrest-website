@@ -1,0 +1,249 @@
+import { levels, dailyLevel, initialState, moveError, move, complete, solve } from './puzzle.mjs';
+
+const byId = id => document.getElementById(id);
+const today = new Date().toISOString().slice(0, 10);
+const towerName = index => ['A', 'B', 'C', 'Bonus 1', 'Bonus 2'][index];
+let level, state, mode, date, par, selected, history, hint;
+const bonusNames = ['Bonus 1', 'Bonus 2'];
+
+function ring(size, dropped = false) {
+  const piece = document.createElement('span');
+  piece.className = dropped ? 'ring drop' : 'ring';
+  piece.dataset.size = size;
+  piece.textContent = size;
+  piece.setAttribute('aria-hidden', 'true');
+  return piece;
+}
+
+function message(text) {
+  byId('status').textContent = text;
+}
+
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) return false;
+  const parsed = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function challengeURL(puzzle = mode, day = date) {
+  const url = new URL(location.href);
+  url.hash = '';
+  url.search = '';
+  if (puzzle === 'daily') url.searchParams.set('daily', day);
+  else url.searchParams.set('level', puzzle + 1);
+  return url.href;
+}
+
+function openPuzzle(puzzle, day = today) {
+  mode = puzzle;
+  date = day;
+  level = mode === 'daily' ? dailyLevel(date) : levels[mode];
+  par = solve(level, initialState(level)).distance;
+  byId('puzzleTitle').textContent = level.name;
+  byId('puzzleDate').textContent = mode === 'daily' ? date + ' UTC' : '';
+  for (const button of byId('puzzles').children) {
+    if (button.dataset.puzzle === String(mode)) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+  renderGoals();
+  restart();
+}
+
+function openFromURL() {
+  const params = new URLSearchParams(location.search);
+  const day = params.get('daily');
+  if (params.has('daily')) openPuzzle('daily', validDate(day) ? day : today);
+  else {
+    const entry = params.get('level') ?? '';
+    openPuzzle(/^[1-5]$/.test(entry) ? Number(entry) - 1 : 0);
+  }
+}
+
+function navigate(puzzle) {
+  const url = challengeURL(puzzle, today);
+  if (url !== location.href) window.history.pushState(null, '', url);
+  openPuzzle(puzzle);
+}
+
+function restart() {
+  selected = null;
+  hint = null;
+  history = [];
+  state = initialState(level);
+  byId('shareFallback').hidden = true;
+  render();
+  const instructions = [
+    'Tap tower A, then an empty tower, to move the smallest ring.',
+    'Try to make ring 2 drop onto the same tower as ring 3.',
+  ];
+  message(instructions[mode] ?? 'Match the target stacks. The last ring you move off a starting tower can trigger a drop.');
+}
+
+function renderGoals() {
+  byId('goals').replaceChildren(...level.goal.map((goal, index) => {
+    const item = document.createElement('div');
+    item.className = 'target';
+    item.setAttribute('role', 'group');
+    item.setAttribute('aria-label', 'Tower ' + towerName(index) + ', ' + (goal.length ? 'bottom to top: ' + goal.join(', ') : 'empty'));
+    const letter = document.createElement('strong');
+    letter.textContent = towerName(index);
+    const stack = document.createElement('div');
+    stack.className = 'target-stack';
+    if (goal.length) stack.append(...goal.map(size => ring(size)));
+    else stack.textContent = 'Empty';
+    item.append(letter, stack);
+    return item;
+  }));
+}
+
+function towerButton(index, dropTower) {
+  const stack = state.stacks[index];
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'tower-' + index;
+  button.className = 'tower';
+  button.setAttribute('aria-pressed', String(selected === index));
+  button.setAttribute('aria-label', towerName(index) + ', ' + stack.length + ' of ' + state.capacity[index] + ' slots filled, ' + (stack.length ? 'rings bottom to top: ' + stack.join(', ') : 'empty'));
+  if (hint?.includes(index)) button.classList.add('hinted');
+  const pieces = document.createElement('span');
+  pieces.className = 'stack';
+  pieces.append(...stack.map(size => ring(size, dropTower === index)));
+  const name = document.createElement('strong');
+  name.textContent = towerName(index);
+  const capacity = document.createElement('small');
+  capacity.textContent = stack.length + ' / ' + state.capacity[index];
+  button.append(pieces, name, capacity);
+  button.addEventListener('click', () => selectTower(index));
+  return button;
+}
+
+function render(dropTower = null) {
+  const focus = document.activeElement?.id;
+  const won = complete(level, state);
+  byId('moves').textContent = history.length;
+  byId('best').textContent = par;
+  byId('undo').disabled = history.length === 0;
+  byId('hint').disabled = won;
+  byId('share').textContent = won ? 'Share result' : 'Share puzzle';
+
+  const upcoming = level.drops.slice(state.next);
+  byId('incoming').replaceChildren(...upcoming.map(size => ring(size)));
+  byId('incoming').setAttribute('aria-label', upcoming.length ? 'Incoming sizes in order: ' + upcoming.join(', ') : 'No incoming rings');
+  if (!upcoming.length) byId('incoming').textContent = 'None';
+
+  byId('board').replaceChildren(...[0, 1, 2].map(index => towerButton(index, dropTower)));
+  const bonus = [3, 4].filter(index => state.capacity[index]);
+  byId('bonusBoard').hidden = bonus.length === 0;
+  byId('bonusBoard').replaceChildren(...bonus.map(index => towerButton(index, dropTower)));
+
+  const controls = bonusNames.map((name, offset) => {
+    const index = offset + 3;
+    const slots = state.capacity[index];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'bonus-control-' + index;
+    button.disabled = won || slots === 3 || (index === 4 && !state.capacity[3]);
+    button.textContent = slots === 3 ? name + ' · 3 slots'
+      : slots ? name + ' · Add slot ' + (slots + 1) : 'Open ' + name;
+    button.addEventListener('click', () => {
+      const capacity = [...state.capacity];
+      capacity[index]++;
+      state = { ...state, capacity };
+      hint = null;
+      render();
+      message(name + ' now has ' + capacity[index] + (capacity[index] === 1 ? ' slot.' : ' slots.'));
+    });
+    return button;
+  });
+  byId('bonusControls').replaceChildren(...controls);
+  if (focus?.startsWith('tower-') || focus?.startsWith('bonus-control-')) {
+    const control = byId(focus);
+    if (control && !control.disabled) control.focus({ preventScroll: true });
+    else if (focus.startsWith('bonus-control-')) byId('tower-' + focus.at(-1))?.focus({ preventScroll: true });
+  }
+}
+
+function selectTower(index) {
+  if (complete(level, state)) return;
+  hint = null;
+  if (selected === null || selected === index) {
+    selected = state.stacks[index].length && selected !== index ? index : null;
+    render();
+    message(selected === null ? 'Choose a tower with a ring.' : 'Ring ' + state.stacks[index].at(-1) + ' selected. Choose a destination.');
+    return;
+  }
+  const from = selected;
+  const error = moveError(state, from, index);
+  if (error) {
+    message(error + ' Choose another tower.');
+    return;
+  }
+  const before = state;
+  state = move(level, state, from, index);
+  history.push(before);
+  selected = null;
+  const dropped = state.next > before.next;
+  render(dropped ? from : null);
+  if (complete(level, state)) {
+    const count = state.capacity.filter(Boolean).length;
+    message('Solved in ' + history.length + ' moves with ' + count + ' towers.' + (count === 3 && history.length === par ? ' You matched par!' : ''));
+  } else if (dropped) {
+    message('Ring ' + level.drops[before.next] + ' dropped onto tower ' + towerName(from) + '.');
+  } else message('Ring ' + state.stacks[index].at(-1) + ' moved to tower ' + towerName(index) + '.');
+}
+
+byId('undo').addEventListener('click', () => {
+  const previous = history.pop();
+  if (!previous) return;
+  state = { ...previous, capacity: state.capacity };
+  selected = null;
+  hint = null;
+  render();
+  message('Last move undone.');
+});
+byId('restart').addEventListener('click', restart);
+byId('hint').addEventListener('click', () => {
+  const result = solve(level, state);
+  hint = result?.first ?? null;
+  selected = hint?.[0] ?? null;
+  render();
+  message(hint ? 'Try ' + towerName(hint[0]) + ' → ' + towerName(hint[1]) + '.'
+    : 'This board cannot reach the target. Undo a move or open a bonus slot.');
+});
+byId('share').addEventListener('click', async () => {
+  const url = challengeURL();
+  const count = state.capacity.filter(Boolean).length;
+  const text = complete(level, state)
+    ? 'I solved Tower Drop: ' + level.name + ' in ' + history.length + ' moves with ' + count + ' towers. Can you beat me?'
+    : 'Can you solve this Tower Drop puzzle?';
+  const shareText = text + ' ' + url;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Tower Drop', text, url });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(shareText);
+    message('Challenge copied.');
+  } catch {
+    byId('shareFallback').hidden = false;
+    const input = byId('shareText');
+    input.value = shareText;
+    input.focus();
+    input.select();
+  }
+});
+
+for (const [index, title] of [...levels.map((_, index) => [index, 'Puzzle ' + (index + 1)]), ['daily', 'Daily challenge']]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.puzzle = index;
+  button.textContent = title;
+  button.addEventListener('click', () => navigate(index));
+  byId('puzzles').append(button);
+}
+window.addEventListener('popstate', openFromURL);
+openFromURL();

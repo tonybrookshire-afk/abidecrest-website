@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tower Drop | AbideCrest Media</title>
+  <meta name="description" content="A Tower of Hanoi puzzle with incoming rings. Clear the right tower, beat your best, and share the daily challenge.">
+  <link rel="canonical" href="https://www.abidecrest.com/games/tower-drop/">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.mjs"></script>
+</head>
+<body>
+  <header class="topbar"><div><a href="../../">AbideCrest Media</a><a href="../">All games</a></div></header>
+  <main>
+    <h1>Tower <em>Drop</em></h1>
+    <p class="intro">Move the top ring. Clear a tower. Watch what drops.</p>
+    <nav id="puzzles" aria-label="Puzzles"></nav>
+    <div class="game-layout">
+      <section class="panel play" aria-labelledby="puzzleTitle">
+        <div class="board-head">
+          <div><h2 id="puzzleTitle"></h2><span id="puzzleDate"></span></div>
+          <div class="metrics"><div><strong id="moves">0</strong><span>Moves</span></div><div><strong id="best">–</strong><span>3-tower par</span></div></div>
+        </div>
+        <div class="incoming"><span>Next drop</span><div id="incoming" role="group"></div></div>
+        <div id="board" class="tower-grid" aria-label="Towers"></div>
+        <div id="bonusBoard" class="tower-grid bonus-grid" aria-label="Bonus towers" hidden></div>
+        <p id="status" class="status" role="status"></p>
+        <div class="actions">
+          <button id="undo" type="button">Undo</button>
+          <button id="restart" type="button">Restart</button>
+          <button id="hint" type="button">Hint</button>
+          <button id="share" type="button">Share puzzle</button>
+        </div>
+        <div id="shareFallback" hidden><label for="shareText">Copy and share</label><input id="shareText" readonly></div>
+      </section>
+      <aside>
+        <section class="panel goal-panel" aria-labelledby="goalTitle">
+          <h2 id="goalTitle">Target stacks</h2>
+          <div id="goals"></div>
+        </section>
+        <section class="panel bonus-panel" aria-labelledby="bonusTitle">
+          <h2 id="bonusTitle">Bonus towers</h2>
+          <p>Open up to two extra towers. Add one slot at a time, up to three per tower. Slots are free in this prototype.</p>
+          <div id="bonusControls"></div>
+        </section>
+        <details class="panel"><summary>How to play</summary>
+          <ul>
+            <li>Choose a tower’s top ring, then choose where to move it. Bigger rings always go below smaller rings.</li>
+            <li>Each starting tower holds three rings. When you clear one, the next ring drops onto it if any remain.</li>
+            <li>Use every incoming ring and match all three target stacks. Bonus towers must be empty at the finish.</li>
+          </ul>
+        </details>
+      </aside>
+    </div>
+    <noscript>Enable JavaScript to play Tower Drop.</noscript>
+  </main>
+</body>
+</html>
