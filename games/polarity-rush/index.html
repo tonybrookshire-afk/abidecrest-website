@@ -1,66 +1,701 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Polarity Rush · Hairpin Trial</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polarity Rush · Meridian Circuit</title>
+<meta name="description" content="Race the Meridian Circuit, time magnetic rail releases and chase your personal best in Polarity Rush.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#080e20;color:#fff;font:16px system-ui,sans-serif}main{position:relative;height:100vh;height:100dvh;min-height:300px;overflow:hidden;isolation:isolate}canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2}header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:12px}header{top:max(14px,env(safe-area-inset-top));text-shadow:0 2px 5px #000;font-weight:800;letter-spacing:.12em;font-size:12px}#clock{font: bold 20px monospace}.panel{position:absolute;top:40%;left:6%;transform:translateY(-50%);padding:22px;background:#081124ed;border-left:4px solid #5affe8;max-width:min(390px,88vw)}h1{font:bold italic clamp(36px,6vw,74px)/.94 system-ui;margin:0;letter-spacing:-.065em}p{line-height:1.4;color:#d3e7f3;margin:12px 0}button{font:800 15px system-ui;color:white;background:#14233c;border:1px solid #7a96ad;border-radius:9px;padding:12px 20px;touch-action:none;user-select:none;-webkit-user-select:none}button:focus-visible{outline:3px solid white}#start,#rail{background:#7afcde;color:#08231f;border-color:#7afcde}footer{bottom:max(16px,env(safe-area-inset-bottom))}#cue{position:absolute;top:18%;width:100%;text-align:center;font-weight:900;text-shadow:0 2px 6px #000}#progress{position:absolute;top:0;width:100%;height:4px;background:#334253}#bar{height:100%;background:#68ffda;width:0}[hidden]{display:none!important}button.held{filter:brightness(1.45)}@media(max-height:480px){.panel{top:49%;padding:14px}header{top:9px}footer{bottom:8px}}
-#drive{background:#ff4b95;color:#200621;border-color:#ff94bd}#drive:disabled{background:#33223c;color:#cbb6cf;border-color:#67526b}@media(max-width:500px){footer button{padding:12px 9px;font-size:12px}.panel{top:46%}}</style>
-<main><canvas aria-hidden="true"></canvas><div id="progress"><div id="bar"></div></div><header><span>ABIDECREST / HAIRPIN TRIAL</span><span id="clock">0.00 s</span></header><div id="cue"></div><section class="panel"><h1>Polarity Rush</h1><p id="brief">Steer toward the glowing right rail. Hold MAGNET through the hairpin, then release when the rail turns gold for an exit boost. Double-tap a steering arrow to dash. Tap OVERDRIVE (Shift) for extra thrust. A clean rail release refills it.</p><button id="start">Start run</button></section><footer hidden><div><button id="left" aria-label="Steer left">◀</button> <button id="right" aria-label="Steer right">▶</button></div><button id="drive">OVERDRIVE</button><button id="rail">MAGNET</button></footer></main>
+:root{color-scheme:dark;--ink:#eefbff;--muted:#a9beca;--cyan:#68f8dd;--gold:#ffe18b;--edge:#416376}
+*{box-sizing:border-box}
+body{margin:0;background:#07121e;color:var(--ink);font:16px system-ui,sans-serif}
+button,a{color:inherit}
+button{font:inherit;font-weight:750;border:1px solid var(--edge);background:#102538;color:var(--ink);border-radius:6px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+main{height:100vh;height:100dvh;min-height:300px;position:relative;overflow:hidden;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+header,.controls{position:absolute;left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{top:max(16px,env(safe-area-inset-top))}
+header a{text-decoration:none;font-weight:850;letter-spacing:.1em;font-size:.78rem;text-shadow:0 2px 5px #000}
+header nav{display:flex;gap:8px}
+header button{padding:7px 11px;font-size:.77rem}
+.home-short{display:none}
+#dashboard{position:absolute;top:max(62px,calc(env(safe-area-inset-top) + 50px));left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));display:flex;justify-content:space-between;pointer-events:none}
+.telemetry{background:#071624e8;border:1px solid var(--edge);padding:10px 12px;border-radius:6px;min-width:118px}
+.label,.eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.readout{font:bold clamp(1rem,3vw,1.55rem) ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.secondary{color:var(--muted);font-size:.74rem}
+meter,progress{display:block;width:100%;height:6px;border:0;appearance:none;background:#294054}
+progress::-webkit-progress-bar{background:#294054}
+progress::-webkit-progress-value,meter::-webkit-meter-optimum-value{background:var(--cyan)}
+progress::-moz-progress-bar,meter::-moz-meter-bar{background:var(--cyan)}
+#progress{position:absolute;inset:0 0 auto}
+#cue{position:absolute;top:27%;left:12%;width:76%;text-align:center;pointer-events:none;font-size:clamp(.85rem,2.4vw,1.25rem);font-weight:900;text-shadow:0 2px 5px #000,0 0 11px #000}
+#cue[data-gold=true]{color:var(--gold)}
+.panel{position:absolute;left:max(18px,5vw,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:min(432px,calc(100% - 36px));max-height:calc(100% - 110px);overflow:auto;padding:clamp(16px,3vw,30px);background:#081725f2;border:1px solid var(--edge);border-left:3px solid var(--cyan);border-radius:8px;box-shadow:0 16px 60px #00101a9c}
+h1{font-size:clamp(2.3rem,6vw,4.1rem);line-height:.94;letter-spacing:-.07em;font-style:italic;margin:.17em 0 .25em}
+p{color:var(--muted);line-height:1.42;margin:.55em 0}
+#targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0;color:var(--muted);font-size:.78rem}
+#targets strong{display:block;color:var(--ink);font:700 1rem ui-monospace,monospace}
+#start{padding:10px 20px;background:var(--cyan);color:#072326;border-color:var(--cyan)}
+#splits{padding:0;list-style:none;font-variant-numeric:tabular-nums;font-size:.85rem;margin:12px 0}
+#splits li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #294054}
+details{font-size:.8rem;color:var(--muted);margin-top:12px}
+summary{cursor:pointer;color:var(--ink)}
+.controls{bottom:max(18px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+.controls div{display:flex;gap:6px}
+.controls button{min-width:44px;min-height:48px;padding:0 13px;font-size:clamp(.67rem,2.3vw,.8rem);touch-action:none;background:#0a2034e8}
+.controls button.held{background:var(--cyan);color:#072326}
+#rail[data-release=true]{background:var(--gold);color:#2b2008}
+#drive[aria-disabled=true]{opacity:.58}
+@media (max-width:480px){.controls button{padding:0 9px}#cue{top:25%}}
+@media (max-width:390px){.home-full{display:none}.home-short{display:inline}header nav{gap:5px}header button{padding-inline:8px}}
+@media (max-height:480px){header{top:max(8px,env(safe-area-inset-top))}#dashboard{top:max(44px,calc(env(safe-area-inset-top) + 38px))}.telemetry{padding:5px 8px}#cue{top:27%}.panel{top:55%;max-height:calc(100% - 73px)}.controls{bottom:max(8px,env(safe-area-inset-bottom))}.controls button{min-height:42px}}
+</style>
+</head>
+<body>
+<main>
+  <canvas aria-hidden="true" tabindex="-1"></canvas>
+  <progress id="progress" max="1" value="0" aria-label="Lap progress"></progress>
+  <header>
+    <a href="/games/" aria-label="AbideCrest Games"><span class="home-full">← ABIDECREST GAMES</span><span class="home-short">← GAMES</span></a>
+    <nav aria-label="Race settings">
+      <button id="sound" type="button" aria-pressed="true">Sound on</button>
+      <button id="ghost" type="button" aria-pressed="true">Ghost on</button>
+      <button id="pause" type="button" hidden>Pause</button>
+    </nav>
+  </header>
+  <div id="dashboard" hidden>
+    <div class="telemetry">
+      <div class="label" id="sector"></div>
+      <div class="readout" id="clock"></div>
+      <div class="secondary" id="delta"></div>
+    </div>
+    <div class="telemetry">
+      <div class="label">Speed · km/h</div>
+      <div class="readout" id="speed"></div>
+      <div class="secondary">Energy</div>
+      <meter id="energy" min="0" max="100" value="100" aria-label="Shared energy"></meter>
+    </div>
+  </div>
+  <div id="cue" role="status"></div>
+  <section class="panel" aria-labelledby="title">
+    <div class="eyebrow" id="mode">Time Trial · Meridian Circuit</div>
+    <h1 id="title">Polarity Rush</h1>
+    <p id="brief">One lap through the sweep, the chicane and the hairpin. Steer toward the lit rail, hold Magnet, then let go at the gold chevrons.</p>
+    <div id="targets"></div>
+    <ul id="splits" hidden></ul>
+    <button id="start" type="button">Start time trial</button>
+    <details id="instructions">
+      <summary>Controls</summary>
+      <p>Steer with ← / → or A / D. Hold Space for Magnet. Press Shift for Overdrive. Double-tap a steering direction for Vector Dash. On touch, use the on-screen buttons.</p>
+      <p>Dash and Overdrive share energy. Energy recharges quickly and a clean rail release adds an extra charge. Esc pauses and R restarts.</p>
+    </details>
+  </section>
+  <footer class="controls" hidden>
+    <div><button id="left" type="button" aria-label="Steer left">◀</button><button id="right" type="button" aria-label="Steer right">▶</button></div>
+    <div><button id="drive" type="button">Overdrive</button><button id="rail" type="button">Magnet</button></div>
+  </footer>
+</main>
 <script>
 'use strict';
-const el=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
-const panel=document.querySelector('.panel'),controls=document.querySelector('footer');
-const entry=430,radius=105,exit=entry+Math.PI*radius,finish=exit+450;
-let state='ready',distance=0,lane=0,speed=0,time=0,boost=0,locked=false,used=false,message='',messageUntil=0,previous=0,best=Infinity;
-try{best=Number(localStorage.polarityHairpinBest)||Infinity}catch{}
-const keys=new Set(),pointers=new Map();
-function held(k){return keys.has(k)||[...pointers.values()].includes(k)}
-let dashCooldown=0,dashLeft=0,dashDirection=0,driveLeft=0,charged=true;
-const lastTap={left:-10,right:-10};
-function tapSteer(id){
- if(id!=='left'&&id!=='right')return;
- if(!locked&&dashCooldown<=0&&time-lastTap[id]<.32){
-  dashDirection=id==='right'?1:-1;dashLeft=.18;dashCooldown=1.3;signal('Vector dash');lastTap[id]=-10;
- }else lastTap[id]=time;
+
+const byId = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const panel = document.querySelector('.panel');
+const controls = document.querySelector('.controls');
+const ui = Object.fromEntries(
+  ['progress', 'sound', 'ghost', 'pause', 'dashboard', 'sector', 'clock', 'delta', 'speed', 'energy',
+   'cue', 'mode', 'title', 'brief', 'targets', 'splits', 'start', 'instructions', 'left', 'right', 'drive', 'rail']
+    .map(id => [id, byId(id)])
+);
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+const mix = (a, b, t) => a + (b - a) * t;
+const approach = (a, b, rate, dt) => mix(a, b, 1 - Math.exp(-rate * dt));
+const angleDelta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const mod = (n, d) => ((n % d) + d) % d;
+const HALF_WIDTH = 18;
+const RACE_STEP = 1 / 120;
+const GHOST_INTERVAL = 0.1;
+const STORAGE_KEY = 'polarityRush.meridian.v1';
+const medalTargets = [['Gold', 62], ['Silver', 69], ['Bronze', 80]];
+const sectorNames = ['The Sweep', 'The Chicane', 'The Hairpin'];
+const knots = [
+  [0,0], [0,330], [14,625], [110,860], [310,1000], [555,1080],
+  [730,1085], [890,1170], [1020,1130], [1110,960],
+  [1180,760], [1140,545], [990,445], [820,460], [675,560],
+  [510,590], [370,440], [305,150], [300,-105], [224,-286], [70,-325], [-15,-195]
+];
+
+function spline(a, b, c, d, t) {
+  return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2
+    + (3 * b - a - 3 * c + d) * t ** 3);
 }
-function charge(value){charged=value;el('drive').disabled=!value;el('drive').textContent=value?'OVERDRIVE':'DEPLETED'}
-function overdrive(){if(state!=='race'||!charged)return;charge(false);driveLeft=2;signal('Overdrive')}
-el('drive').onclick=overdrive;
-function signal(s){message=s;messageUntil=time+1.25}
-function detach(){if(!locked)return;locked=false;used=true;if(distance>=exit-65&&distance<=exit+3){boost=4;speed=85;charge(true);signal('Clean release · Boost!')}else signal('Early release')}
-function reset(){state='race';dashCooldown=dashLeft=driveLeft=0;lastTap.left=lastTap.right=-10;charge(true);distance=lane=speed=time=boost=messageUntil=0;locked=used=false;keys.clear();pointers.clear();panel.hidden=true;controls.hidden=false}
-function end(){state='done';controls.hidden=true;panel.hidden=false;el('cue').textContent='';let prior=best;best=Math.min(best,time);try{localStorage.polarityHairpinBest=best}catch{}
-document.querySelector('h1').textContent=time.toFixed(2)+' s';el('brief').textContent=(time<prior?'Personal best. ':'')+'Best run: '+best.toFixed(2)+' s.';el('start').textContent='Race again'}
-el('start').onclick=reset;
-const bindings={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'rail'};
-function release(k){if(k==='rail'&&!held(k))detach()}
-onkeydown=e=>{if(state==='race'&&e.key==='Shift'&&!e.repeat)overdrive();if(state==='race'&&bindings[e.code]){e.preventDefault();if(!e.repeat)tapSteer(bindings[e.code]);keys.add(bindings[e.code])}};
-onkeyup=e=>{const k=bindings[e.code];keys.delete(k);release(k)};
-for(const id of ['left','right','rail']){const b=el(id);b.onpointerdown=e=>{tapSteer(id);b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,id)};b.onlostpointercapture=e=>{pointers.delete(e.pointerId);release(id)}}
-onblur=()=>{keys.clear();pointers.clear();detach()};document.addEventListener('visibilitychange',()=>{previous=0});
-function step(dt){time+=dt;const curve=distance>=entry&&distance<exit;
-if(!used&&held('rail')&&lane>.18&&distance>entry-55&&distance<exit-65)locked=true;
-if(locked){lane+=(.72-lane)*Math.min(1,dt*6);if(distance>exit+3){locked=false;used=true;signal('Late release')}}else lane+=(Number(held('right'))-Number(held('left'))-(curve?.36:0))*dt*1.32;
-if(!locked&&dashLeft>0)lane+=dashDirection*2.7*Math.min(dt,dashLeft);
-dashLeft=Math.max(0,dashLeft-dt);dashCooldown=Math.max(0,dashCooldown-dt);driveLeft=Math.max(0,driveLeft-dt);
-const wall=Math.abs(lane)>=1;lane=Math.max(-1,Math.min(1,lane));boost=Math.max(0,boost-dt);
-const target=wall?28:driveLeft?104:boost?85:locked?65:54;speed+=(target-speed)*Math.min(1,dt*(wall?5:driveLeft?4:1.1));distance+=speed*dt;
-el('cue').textContent=time<messageUntil?message:locked?(distance>=exit-65?'Release now!':'Magnet locked'):wall?'Wall scrape':distance>entry-145&&distance<entry+70?'Right rail · Hold magnet':'';
-el('clock').textContent=time.toFixed(2)+' s';el('bar').style.width=Math.min(100,100*distance/finish)+'%';
-if(distance>=finish)end()}
-function path(s){const a=Math.max(0,Math.min(Math.PI,(s-entry)/radius));return {x:radius*(1-Math.cos(a)),z:s<entry?s:s>exit?entry-(s-exit):entry+radius*Math.sin(a),a}}
-function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
-function draw(){const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
-if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);
-const horizon=h*.37,g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#110e38');const sector=Math.min(1,distance/exit);g.addColorStop(.22,'hsl('+ (277-sector*90) +' 85% 40%)');g.addColorStop(.38,'hsl('+ (325-sector*145) +' 98% 66%)');g.addColorStop(.39,'#413a69');g.addColorStop(1,'#0c1730');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-const p=path(distance),sin=Math.sin(p.a),cos=Math.cos(p.a),f=Math.min(w*.74,h*1.25);
-const sunX=w*(.72-.44*p.a/Math.PI);ctx.fillStyle='#ffdd70';ctx.beginPath();ctx.arc(sunX,horizon*.8,h*.10,0,7);ctx.fill();
-let peaks=[[0,horizon+12]];for(let x=0;x<=w+8;x+=8){let a=x/w*12+p.a;peaks.push([x,horizon-h*(.035+.05*Math.abs(Math.sin(a*2)+.6*Math.sin(a*5)))])}peaks.push([w+8,horizon+12]);poly(peaks,'#30264e');
-function project(s,l){const q=path(s),dx=q.x+l*Math.cos(q.a)-p.x-lane*11*cos,dz=q.z-l*Math.sin(q.a)-p.z+lane*11*sin,z=dx*sin+dz*cos+18;if(z<3)return null;return [w/2+(dx*cos-dz*sin)*f/z,horizon+9*f/z]}
-for(let s=Math.floor((distance+420)/5)*5;s>distance-16;s-=5){function strip(l,r,c){let pts=[project(s,l),project(s,r),project(s-5,r),project(s-5,l)];if(pts.every(Boolean))poly(pts,c)}
-strip(-15.4,-14,'#742b97');strip(14,15.4,'#48299b');strip(-14,14,Math.floor(s/20)%2?'#21204e':'#232651');strip(-14,-13.4,'#ff42ae');strip(13.3,14,s>=entry-55&&s<=exit?(s>=exit-65?'#ffd465':'#55ffdd'):'#ff42ae');if(s%25===0)strip(-.12,.12,'#92a8ba');if(Math.abs(s-finish)<3)strip(-14,14,'#e7fbff')}
-const x=w/2,y=Math.min(h*.82,horizon+9*f/18),size=Math.min(w*.095,h*.14);function ship(points,color){poly(points.map(([a,b])=>[x+a*size,y+b*size]),color)}
-if(dashLeft>0)ship([[-dashDirection*1.8,.28],[0,-.3],[0,.36]],'#91faff');
-ship([[-.34,.23],[0,driveLeft?1.8:boost?1.28:.82],[.34,.23]],driveLeft?'#ff479e':boost?'#ffe179':'#5bffe4');ship([[-1,.35],[-.78,-.24],[-.28,-.10],[0,-.9],[.28,-.10],[.78,-.24],[1,.35],[.3,.23],[0,.39],[-.3,.23]],'#dee6f2');ship([[-.32,.20],[0,-.72],[.32,.20],[0,.34]],'#cf426b');ship([[-.16,-.09],[0,-.48],[.16,-.09]],'#162945');
-for(const id of ['left','right','rail'])el(id).classList.toggle('held',held(id))}
-function frame(now){if(state==='race'&&previous&&!document.hidden)step(Math.min(.05,(now-previous)/1000));previous=now;draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "cf53d17fe27e4d12bf6e0ae3ed3b5f63"}'></script><!-- End Cloudflare Web Analytics -->
+const track = [];
+const marks = [];
+let length = 0;
+for (let i = 0; i < knots.length; i++) {
+  const point = offset => knots[mod(i + offset, knots.length)];
+  const [a,b,c,d] = [-1,0,1,2].map(point);
+  for (let j = 0; j < 32; j++) {
+    const t = j / 32;
+    const x = spline(a[0], b[0], c[0], d[0], t);
+    const z = spline(a[1], b[1], c[1], d[1], t);
+    const prev = track.at(-1);
+    if (prev) length += Math.hypot(x - prev.x, z - prev.z);
+    if (j === 0) marks.push(length);
+    track.push({x,z,s:length});
+  }
+}
+length += Math.hypot(track.at(-1).x - track[0].x, track.at(-1).z - track[0].z);
+for (let i = 0; i < track.length; i++) {
+  const prev = track[mod(i - 1, track.length)], next = track[(i + 1) % track.length];
+  track[i].angle = Math.atan2(next.x - prev.x, next.z - prev.z);
+}
+track.push({...track[0], s:length});
+
+function path(distance) {
+  const s = mod(distance, length);
+  let lo = 0, hi = track.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (track[mid].s <= s) lo = mid;
+    else hi = mid;
+  }
+  const a = track[lo], b = track[hi], t = (s - a.s) / (b.s - a.s);
+  return {x:mix(a.x,b.x,t), z:mix(a.z,b.z,t), angle:a.angle + angleDelta(a.angle,b.angle) * t};
+}
+const sectorEnds = [marks[6], marks[10], length];
+const rails = [
+  {start:marks[2] - 40, gold:marks[3] + 82, end:marks[3] + 132, side:-1},
+  {start:marks[11] - 125, gold:marks[13] + 35, end:marks[13] + 85, side:-1}
+];
+const railAt = distance => rails.find(rail => distance >= rail.start && distance < rail.end);
+
+function readStorage(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch { /* Keep the current session playable when storage is blocked. */ }
+}
+function loadBest() {
+  const data = readStorage(STORAGE_KEY, null);
+  if (!data || !Number.isFinite(data.time) || data.time <= 0 || !Array.isArray(data.samples)
+      || data.samples.length < 2 || !data.samples.every(sample =>
+        Array.isArray(sample) && sample.length === 3 && sample.every(Number.isFinite))) return null;
+  return data;
+}
+
+let best = loadBest();
+let settings = readStorage(STORAGE_KEY + '.settings', {});
+if (typeof settings !== 'object') settings = {};
+let soundOn = settings.sound !== false, ghostOn = settings.ghost !== false;
+let audioContext;
+function updateSettings() {
+  ui.sound.textContent = soundOn ? 'Sound on' : 'Sound off';
+  ui.ghost.textContent = ghostOn ? 'Ghost on' : 'Ghost off';
+  ui.sound.setAttribute('aria-pressed', String(soundOn));
+  ui.ghost.setAttribute('aria-pressed', String(ghostOn));
+  writeStorage(STORAGE_KEY + '.settings', {sound:soundOn, ghost:ghostOn});
+}
+function enableAudio() {
+  if (!soundOn) return;
+  try {
+    audioContext ??= new AudioContext();
+    audioContext.resume().catch(() => {});
+  } catch { /* Visual cues also work without Web Audio. */ }
+}
+function tone(from, to, duration, volume = .085) {
+  if (!soundOn || audioContext?.state !== 'running') return;
+  const start = audioContext.currentTime;
+  const wave = audioContext.createOscillator(), gain = audioContext.createGain();
+  wave.type = 'triangle';
+  wave.frequency.setValueAtTime(from, start);
+  wave.frequency.exponentialRampToValueAtTime(to, start + duration);
+  gain.gain.setValueAtTime(.001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + .018);
+  gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+  wave.connect(gain).connect(audioContext.destination);
+  wave.start(start);
+  wave.stop(start + duration);
+}
+ui.sound.onclick = () => {
+  soundOn = !soundOn;
+  updateSettings();
+  enableAudio();
+};
+ui.ghost.onclick = () => { ghostOn = !ghostOn; updateSettings(); };
+updateSettings();
+
+const keys = new Map(), pointers = new Map();
+const bindings = {ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', Space:'rail'};
+const held = id => [...keys.values(), ...pointers.values()].includes(id);
+const clearInput = () => { keys.clear(); pointers.clear(); };
+let state = 'ready';
+let run;
+function freshRun() {
+  return {
+    time:0, s:0, lane:0, lateral:0, speed:0, bank:0, cameraLane:0, energy:100,
+    dash:0, dashSide:0, drive:0, boost:0, rechargeDelay:0,
+    lock:null, spentRail:null, releaseCue:false, scrapes:0, scraping:false, releases:0,
+    cue:'', cueUntil:0, splits:[], samples:[[0,0,0]], lastTap:{left:-10,right:-10}
+  };
+}
+run = freshRun();
+
+function formatTime(time) {
+  const hundredths = Math.round(time * 100);
+  const m = Math.floor(hundredths / 6000), s = Math.floor(hundredths / 100) % 60;
+  return m + ':' + String(s).padStart(2,'0') + '.' + String(hundredths % 100).padStart(2,'0');
+}
+function flash(text, seconds = 1.15) {
+  run.cue = text;
+  run.cueUntil = run.time + seconds;
+}
+let previous = 0, accumulator = 0;
+function startRace() {
+  enableAudio();
+  clearInput();
+  run = freshRun();
+  state = 'race';
+  previous = accumulator = 0;
+  panel.hidden = true;
+  controls.hidden = ui.dashboard.hidden = ui.pause.hidden = false;
+  canvas.focus({preventScroll:true});
+}
+function pauseRace() {
+  if (state !== 'race') return;
+  clearInput();
+  run.lock = null;
+  run.releaseCue = false;
+  state = 'paused';
+  controls.hidden = ui.dashboard.hidden = ui.pause.hidden = true;
+  panel.hidden = false;
+  ui.mode.textContent = 'Meridian Circuit';
+  ui.title.textContent = 'Paused';
+  ui.brief.textContent = 'Lap time ' + formatTime(run.time);
+  ui.splits.hidden = ui.targets.hidden = true;
+  ui.start.textContent = 'Resume';
+  ui.start.focus();
+}
+function resumeRace() {
+  enableAudio();
+  state = 'race';
+  previous = accumulator = 0;
+  panel.hidden = true;
+  controls.hidden = ui.dashboard.hidden = ui.pause.hidden = false;
+  canvas.focus({preventScroll:true});
+}
+function finishRace() {
+  const record = !best || run.time < best.time;
+  if (record) {
+    best = {time:run.time, samples:run.samples};
+    writeStorage(STORAGE_KEY, best);
+  }
+  const medal = medalTargets.find(([,target]) => run.time <= target)?.[0];
+  state = 'done';
+  clearInput();
+  controls.hidden = ui.dashboard.hidden = ui.pause.hidden = true;
+  panel.hidden = false;
+  ui.mode.textContent = medal ? medal + ' medal · Meridian Circuit' : 'Lap complete · Meridian Circuit';
+  ui.title.textContent = formatTime(run.time);
+  ui.brief.textContent = (record ? 'Personal best.' : 'Best ' + formatTime(best.time) + '.')
+    + '  ' + run.releases + ' clean ' + (run.releases === 1 ? 'release' : 'releases')
+    + ' · ' + run.scrapes + ' wall ' + (run.scrapes === 1 ? 'scrape' : 'scrapes');
+  ui.splits.replaceChildren(...run.splits.map((split, index) => {
+    const row = document.createElement('li'), name = document.createElement('span'), time = document.createElement('strong');
+    name.textContent = sectorNames[index];
+    time.textContent = formatTime(split - (run.splits[index - 1] ?? 0));
+    row.append(name,time);
+    return row;
+  }));
+  ui.splits.hidden = ui.targets.hidden = false;
+  ui.start.textContent = 'Race again';
+  ui.start.focus();
+  tone(480, 860, .34);
+}
+ui.targets.replaceChildren(...medalTargets.map(([name,time]) => {
+  const cell = document.createElement('div'), target = document.createElement('strong');
+  target.textContent = formatTime(time);
+  cell.append(name,target);
+  return cell;
+}));
+ui.start.onclick = () => state === 'paused' ? resumeRace() : startRace();
+ui.pause.onclick = pauseRace;
+
+function spendEnergy(amount) {
+  if (run.energy < amount) return false;
+  run.energy -= amount;
+  run.rechargeDelay = .45;
+  return true;
+}
+function tapSteer(id) {
+  if (id !== 'left' && id !== 'right') return;
+  const doubleTap = run.time - run.lastTap[id] < .28;
+  run.lastTap[id] = doubleTap ? -10 : run.time;
+  if (doubleTap && !run.lock && run.dash <= 0 && spendEnergy(23)) {
+    run.dash = .24;
+    run.dashSide = id === 'left' ? -1 : 1;
+    flash('Vector Dash', .7);
+    tone(240, 510, .14);
+  }
+}
+function overdrive() {
+  if (state !== 'race' || run.drive > 0 || !spendEnergy(48)) return;
+  run.drive = 2;
+  flash('Overdrive', .85);
+  tone(105, 310, .25);
+}
+function detach() {
+  const rail = run.lock;
+  if (!rail || held('rail')) return;
+  run.lock = null;
+  run.spentRail = rail;
+  run.releaseCue = false;
+  if (run.s >= rail.gold && run.s < rail.end) {
+    run.boost = 4;
+    run.speed = Math.max(run.speed, 84);
+    run.energy = Math.min(100, run.energy + 41);
+    run.releases++;
+    flash('Clean release · Exit boost');
+    tone(460, 980, .27);
+  } else {
+    flash('Early release', .8);
+    tone(280, 140, .15);
+  }
+}
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.code === 'Escape' && (state === 'race' || state === 'paused')) {
+    event.preventDefault();
+    if (!event.repeat) state === 'race' ? pauseRace() : resumeRace();
+    return;
+  }
+  if (event.code === 'KeyR' && state !== 'ready' && !event.repeat) startRace();
+  if (state !== 'race') return;
+  if (event.key === 'Shift' && !event.repeat) overdrive();
+  const id = bindings[event.code];
+  if (!id || (id === 'rail' && event.target.closest?.('button') && !controls.contains(event.target))) return;
+  event.preventDefault();
+  if (!event.repeat) tapSteer(id);
+  keys.set(event.code,id);
+});
+document.addEventListener('keyup', event => {
+  const id = keys.get(event.code);
+  keys.delete(event.code);
+  if (state === 'race' && id === 'rail') detach();
+});
+for (const id of ['left','right','rail']) {
+  const button = ui[id];
+  button.addEventListener('pointerdown', event => {
+    if (state !== 'race' || event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId,id);
+    tapSteer(id);
+  });
+  button.addEventListener('pointerup', event => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (state === 'race' && id === 'rail') detach();
+  });
+  function cancel(event) {
+    if (!pointers.delete(event.pointerId)) return;
+    if (id === 'rail' && !held('rail')) {
+      run.lock = null;
+      run.releaseCue = false;
+    }
+  }
+  button.addEventListener('pointercancel',cancel);
+  button.addEventListener('lostpointercapture',cancel);
+}
+ui.drive.onclick = overdrive;
+window.addEventListener('blur', pauseRace);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRace(); });
+
+function step(dt) {
+  const oldTime = run.time, oldS = run.s, oldLane = run.lane, oldBank = run.bank;
+  const rail = railAt(run.s);
+  const steer = Number(held('right')) - Number(held('left'));
+  const curve = angleDelta(path(run.s - 16).angle, path(run.s + 16).angle) / 32;
+  if (run.lock && run.lock !== rail) {
+    run.spentRail = run.lock;
+    run.lock = null;
+    run.releaseCue = false;
+    flash('Late release', .85);
+    tone(260, 126, .17);
+  }
+  if (rail && rail !== run.spentRail && !run.lock && run.s < rail.gold
+      && held('rail') && rail.side * run.lane > .29) {
+    run.lock = rail;
+    tone(235, 395, .16);
+  }
+  if (run.lock && !run.releaseCue && run.s >= run.lock.gold) {
+    run.releaseCue = true;
+    tone(730, 1050, .18);
+  }
+
+  const drift = clamp(-curve * run.speed * 2.65, -.95, .95);
+  if (run.lock) {
+    run.lane = approach(run.lane, run.lock.side * .78, 8, dt);
+    run.lateral = 0;
+  } else {
+    run.lateral = approach(run.lateral, steer * 1.42 + drift, 8, dt);
+    run.lane += (run.lateral + (run.dash > 0 ? run.dashSide * 2.15 : 0)) * dt;
+  }
+  const scraping = Math.abs(run.lane) > .99;
+  if (scraping && !run.scraping) {
+    run.scrapes++;
+    tone(92, 52, .13, .05);
+  }
+  run.scraping = scraping;
+  run.lane = clamp(run.lane, -.99, .99);
+  run.bank = approach(run.bank, steer * .34 - drift * .29 + (run.dash > 0 ? run.dashSide * .24 : 0), 8, dt);
+  run.cameraLane = approach(run.cameraLane, run.lane, 5, dt);
+  const targetSpeed = scraping ? 35 : run.drive > 0 ? 96 : run.boost > 0 ? 87 : run.lock ? 74 : 69;
+  run.speed = approach(run.speed, targetSpeed, scraping ? 6 : 2.3, dt);
+  run.s += dt * run.speed / clamp(1 - curve * run.lane * HALF_WIDTH, .76, 1.24);
+  run.time += dt;
+  for (const timer of ['dash','drive','boost','rechargeDelay']) run[timer] = Math.max(0,run[timer] - dt);
+  if (!run.rechargeDelay && !run.drive) run.energy = Math.min(100, run.energy + 22 * dt);
+
+  const checkpoint = sectorEnds[run.splits.length];
+  if (oldS < checkpoint && run.s >= checkpoint) {
+    const fraction = (checkpoint - oldS) / (run.s - oldS);
+    run.splits.push(mix(oldTime,run.time,fraction));
+    if (checkpoint === length) {
+      run.time = run.splits.at(-1);
+      run.s = length;
+    }
+  }
+  const sampleTime = run.samples.length * GHOST_INTERVAL;
+  if (run.time >= sampleTime) {
+    const t = (sampleTime - oldTime) / dt;
+    run.samples.push([mix(oldS,run.s,clamp(t,0,1)),mix(oldLane,run.lane,t),mix(oldBank,run.bank,t)]);
+  }
+  if (run.s >= length) {
+    run.samples.push([length, run.lane, run.bank]);
+    finishRace();
+  }
+}
+
+function ghostAt(time) {
+  const i = Math.floor(time / GHOST_INTERVAL), a = best.samples[i], b = best.samples[i+1];
+  if (!a || !b || time >= best.time) return null;
+  const duration = Math.min(GHOST_INTERVAL, best.time - i * GHOST_INTERVAL);
+  const fraction = clamp((time - i * GHOST_INTERVAL) / duration, 0, 1);
+  return a.map((value,index) => mix(value,b[index],fraction));
+}
+function timeAtDistance(distance) {
+  const samples = best.samples;
+  let lo = 0, hi = samples.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid][0] <= distance) lo = mid;
+    else hi = mid;
+  }
+  const fraction = (distance - samples[lo][0]) / Math.max(.001,samples[hi][0] - samples[lo][0]);
+  return mix(lo * GHOST_INTERVAL, Math.min(hi * GHOST_INTERVAL,best.time), fraction);
+}
+
+function updateHud() {
+  ui.progress.value = run.s / length;
+  if (state !== 'race') {
+    if (ui.cue.textContent) ui.cue.textContent = '';
+    return;
+  }
+  ui.clock.textContent = formatTime(run.time);
+  ui.sector.textContent = sectorNames[Math.min(run.splits.length,2)];
+  ui.speed.textContent = String(Math.round(run.speed * 3.6));
+  ui.energy.value = run.energy;
+  const delta = best && ghostOn ? run.time - timeAtDistance(run.s) : null;
+  ui.delta.textContent = delta === null ? (run.splits.length ? 'Sector ' + (run.splits.length + 1) + ' of 3' : '1 lap')
+    : (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(2) + ' s vs best';
+  ui.drive.setAttribute('aria-disabled', String(run.energy < 48 || run.drive > 0));
+  const rail = railAt(run.s);
+  const isGold = !!run.lock && run.s >= run.lock.gold;
+  ui.rail.dataset.release = String(isGold);
+  ui.rail.textContent = isGold ? 'Release' : 'Magnet';
+  const cue = isGold ? '◆ RELEASE NOW ◆'
+    : run.time < run.cueUntil ? run.cue
+    : run.lock ? 'Magnet locked'
+    : run.scraping ? 'Wall scrape'
+    : rail && rail !== run.spentRail && run.s < rail.gold ? 'Left rail · Hold Magnet' : '';
+  if (ui.cue.textContent !== cue) ui.cue.textContent = cue;
+  ui.cue.dataset.gold = String(isGold);
+  for (const id of ['left','right','rail']) ui[id].classList.toggle('held',held(id));
+}
+
+function polygon(points, color) {
+  if (points.some(point => point === null)) return;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fill();
+}
+
+const scenery = Array.from({length:80},(_,i) => ({
+  x:mod(i * 1543.25,1), y:mod(i * 1423.81,1), size:1 + mod(i * .555,1)
+}));
+function drawSky(w,h,horizon,heading) {
+  const sky = ctx.createLinearGradient(0,0,0,horizon + 45);
+  sky.addColorStop(0,'#071023');
+  sky.addColorStop(.55,'#172746');
+  sky.addColorStop(.91,'#9a657b');
+  sky.addColorStop(1,'#ed9e84');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = '#e4eeff9c';
+  for (const star of scenery) ctx.fillRect(mod(star.x - heading * .036,1) * w,star.y * horizon * .75,star.size,star.size);
+  const sun = mod(.77 - heading / (2 * Math.PI),1) * w;
+  const glow = ctx.createRadialGradient(sun,horizon * .72,0,sun,horizon * .72,h * .21);
+  glow.addColorStop(0,'#ffd78aa0');
+  glow.addColorStop(1,'#ffd78a00');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0,0,w,horizon);
+  ctx.fillStyle = '#ffd6a9';
+  ctx.beginPath();
+  ctx.arc(sun,horizon * .72,h * .048,0,Math.PI * 2);
+  ctx.fill();
+  for (let range = 0; range < 3; range++) {
+    const ridge = [[0,horizon + 25]];
+    for (let x = 0; x <= w + 8; x += 8) {
+      const p = x / w * (9 + range * 3) + heading * (1 + range * .6);
+      ridge.push([x,horizon + range * 8 - h * (.035 + .055 * Math.abs(Math.sin(p) + .43 * Math.sin(p * 2.8)))]);
+    }
+    ridge.push([w + 8,horizon + 28]);
+    polygon(ridge,['#5a4f72','#353d60','#222d49'][range]);
+  }
+  const ground = ctx.createLinearGradient(0,horizon + 20,0,h);
+  ground.addColorStop(0,'#26314a');
+  ground.addColorStop(1,'#08121e');
+  ctx.fillStyle = ground;
+  ctx.fillRect(0,horizon + 20,w,h);
+}
+
+function drawShip(x,y,size,bank,flame,color,ghost = false) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(bank);
+  ctx.scale(size,size);
+  ctx.globalAlpha = ghost ? .55 : 1;
+  ctx.fillStyle = ghost ? '#b4fff2' : '#030d17a0';
+  ctx.beginPath();
+  ctx.ellipse(0,.39,.88,.23,0,0,Math.PI * 2);
+  ctx.fill();
+  if (!ghost) {
+    const exhaust = ctx.createLinearGradient(0,.2,0,flame);
+    exhaust.addColorStop(0,'#f0ffff');
+    exhaust.addColorStop(.23,color);
+    exhaust.addColorStop(1,'#65f8ff00');
+    for (const side of [-1,1]) {
+      polygon([[side*.48-.14,.22],[side*.48+.14,.22],[side*.51,flame]],exhaust);
+    }
+  }
+  polygon([[-1,.36],[-.75,-.19],[-.33,-.08],[0,-.91],[.33,-.08],[.75,-.19],[1,.36],[.38,.21],[0,.43],[-.38,.21]],ghost ? '#8dfdea' : '#b4cad8');
+  polygon([[-.97,.36],[-.38,.21],[0,.43],[.38,.21],[.97,.36],[.38,.39],[0,.55],[-.38,.39]],'#2c455b');
+  polygon([[-.34,.2],[0,-.91],[.34,.2],[0,.42]],ghost ? '#c2fff4' : '#f2f7f7');
+  polygon([[-.18,-.13],[0,-.55],[.18,-.13],[0,.12]],'#1b4560');
+  polygon([[-.85,.27],[-.75,.14],[-.49,.18],[-.55,.28]],color);
+  polygon([[.85,.27],[.75,.14],[.49,.18],[.55,.28]],color);
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio,2);
+  if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
+    canvas.width = Math.round(w*dpr);
+    canvas.height = Math.round(h*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const centre = path(run.s), ahead = path(run.s + 42);
+  const heading = centre.angle + angleDelta(centre.angle,ahead.angle) * .52;
+  const sin = Math.sin(heading), cos = Math.cos(heading);
+  const camX = centre.x + run.cameraLane * HALF_WIDTH * Math.cos(centre.angle) - sin * 25;
+  const camZ = centre.z - run.cameraLane * HALF_WIDTH * Math.sin(centre.angle) - cos * 25;
+  const horizon = h * .41, focal = Math.min(w * .95,h * 1.04,1300);
+  const cameraHeight = h * .41 * 25 / focal;
+  drawSky(w,h,horizon,heading);
+  function project(point, offset, elevation = 0) {
+    const x = point.x + offset * Math.cos(point.angle) - camX;
+    const z = point.z - offset * Math.sin(point.angle) - camZ;
+    const depth = x * sin + z * cos;
+    if (depth <= 2) return null;
+    return [w/2 + (x * cos - z * sin) * focal/depth,horizon + (cameraHeight - elevation) * focal/depth,depth];
+  }
+  const segment = 7;
+  let far = path(Math.floor((run.s + 550) / segment) * segment);
+  const ghost = ghostOn && best && state === 'race' ? ghostAt(run.time) : null;
+  for (let s = Math.floor((run.s + 550) / segment) * segment; s > run.s - 42; s -= segment) {
+    const near = path(s - segment), distance = mod(s - segment / 2,length);
+    const rail = railAt(distance);
+    const striped = Math.floor(s / 28) % 2 === 0;
+    function strip(left,right,color) {
+      polygon([project(far,left),project(far,right),project(near,right),project(near,left)],color);
+    }
+    strip(-HALF_WIDTH-1.4,HALF_WIDTH+1.4,striped ? '#51677a' : '#3c4e67');
+    strip(-HALF_WIDTH,HALF_WIDTH,striped ? '#29394e' : '#263549');
+    strip(-HALF_WIDTH,-HALF_WIDTH+.62,rail ? (distance >= rail.gold ? '#ffe18b' : '#53f8da') : '#d795ac');
+    strip(HALF_WIDTH-.62,HALF_WIDTH,'#d795ac');
+    if (striped) strip(-.16,.16,'#9faec2');
+    if (rail && distance >= rail.gold) {
+      for (const shift of [0, .9]) {
+        polygon([project(near,-16+shift),project(path(s+2),-13+shift),project(near,-14.65+shift),
+          project(path(s-3),-13+shift)],'#ffe18b');
+      }
+    }
+    if (distance < 13) {
+      for (let tile=0;tile<12;tile++) {
+        strip(-18+tile*3,-15+tile*3,(tile + Math.floor(distance/7)) % 2 ? '#e9f9ff' : '#25354b');
+      }
+    }
+    if (Math.round(s / segment) % 6 === 0) {
+      for (const side of [-1,1]) {
+        const post = project(near,side*21,0), top = project(near,side*21,4);
+        if (!post || !top) continue;
+        ctx.strokeStyle = '#63839b';
+        ctx.lineWidth = clamp(focal/post[2] * .25,1,5);
+        ctx.beginPath();
+        ctx.moveTo(post[0],post[1]);
+        ctx.lineTo(top[0],top[1]);
+        ctx.stroke();
+        ctx.fillStyle = side === -1 && rail ? '#79ffdf' : '#ffd2b8';
+        ctx.fillRect(top[0]-ctx.lineWidth,top[1],ctx.lineWidth*2,ctx.lineWidth*1.4);
+      }
+    }
+    far = near;
+  }
+  if (ghost && Math.abs(ghost[0] - run.s) < 345) {
+    const gp = project(path(ghost[0]),ghost[1]*HALF_WIDTH,2.3);
+    if (gp) drawShip(gp[0],gp[1],clamp(focal/gp[2]*1.65,2,57),ghost[2],1,'#b8fff4',true);
+  }
+  const ship = project(centre,run.lane*HALF_WIDTH,2.3);
+  if (ship) {
+    const color = run.drive > 0 ? '#fe73be' : run.boost > 0 ? '#ffd875' : '#61fbef';
+    const flame = (run.drive > 0 ? 1.78 : run.boost > 0 ? 1.42 : .8) + Math.sin(run.time*44) * .075;
+    drawShip(ship[0],ship[1],clamp(focal/ship[2]*1.75,13,57),run.bank,flame,color);
+  }
+}
+
+function frame(now) {
+  if (state === 'race' && previous) {
+    accumulator += Math.min(.1,(now-previous)/1000);
+    while (accumulator >= RACE_STEP && state === 'race') {
+      step(RACE_STEP);
+      accumulator -= RACE_STEP;
+    }
+  }
+  previous = now;
+  updateHud();
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf53d17fe27e4d12bf6e0ae3ed3b5f63"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
 </html>
