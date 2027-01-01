@@ -46,8 +46,9 @@ progress::-moz-progress-bar,meter::-moz-meter-bar{background:var(--cyan)}
 #opening-guide .release{color:var(--gold);white-space:nowrap}
 h1{font-size:clamp(2.3rem,6vw,4.1rem);line-height:.94;letter-spacing:-.07em;font-style:italic;margin:.17em 0 .25em}
 p{color:var(--muted);line-height:1.42;margin:.55em 0}
-#targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0;color:var(--muted);font-size:.78rem}
+#targets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:15px 0;color:var(--muted);font-size:.72rem}
 #targets strong{display:block;color:var(--ink);font:700 1rem ui-monospace,monospace}
+#targets div:first-child strong{color:#baf8ff}
 #start{padding:10px 20px;background:var(--cyan);color:#072326;border-color:var(--cyan)}
 #splits{padding:0;list-style:none;font-variant-numeric:tabular-nums;font-size:.85rem;margin:12px 0}
 #splits li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #294054}
@@ -59,7 +60,8 @@ summary{cursor:pointer;color:var(--ink)}
 .controls button.held{background:var(--cyan);color:#072326}
 #rail[data-release=true]{background:var(--gold);color:#2b2008}
 #drive[aria-disabled=true]{opacity:.58}
-@media (max-width:480px){.controls button{padding:0 9px}#cue{top:25%}}
+#drive[data-ready=true]{background:#491943;border-color:#fb89cb}
+@media (max-width:480px){.controls button{padding:0 9px}#cue{top:25%}#targets strong{font-size:.77rem}}
 @media (max-width:390px){.home-full{display:none}.home-short{display:inline}header nav{gap:5px}header button{padding-inline:8px}}
 @media (max-height:480px){header{top:max(8px,env(safe-area-inset-top))}#dashboard{top:max(44px,calc(env(safe-area-inset-top) + 38px))}.telemetry{padding:5px 8px}#cue{top:27%}.panel{top:55%;max-height:calc(100% - 73px)}.controls{bottom:max(8px,env(safe-area-inset-bottom))}.controls button{min-height:42px}}
 @media (min-width:660px) and (max-height:480px){
@@ -106,7 +108,7 @@ summary{cursor:pointer;color:var(--ink)}
       <ol id="opening-guide">
         <li><strong>Steer.</strong> The ship accelerates automatically. Use ← / →, A / D, or the on-screen arrows. Wall scrapes slow you down.</li>
         <li><strong>Grab the rail and release.</strong> Steer toward the glowing left rail and hold Space or Magnet. Let go at the <span class="release">◆ gold chevrons</span> for an exit boost.</li>
-        <li><strong>Use your energy.</strong> Press Shift or Overdrive to boost. Double-tap a steering direction to dash sideways. Both draw from the same recharging meter.</li>
+        <li><strong>Recharge and boost.</strong> Drive over the violet pads to refill energy, then press Shift or Overdrive. Double-tap a steering direction to dash sideways using the same meter.</li>
       </ol>
       <div id="targets" aria-label="Medal times"></div>
       <ul id="splits" hidden></ul>
@@ -115,7 +117,7 @@ summary{cursor:pointer;color:var(--ink)}
     <details id="instructions">
       <summary>Controls</summary>
       <p>Steer with ← / → or A / D. Hold Space for Magnet. Press Shift for Overdrive. Double-tap a steering direction for Vector Dash. On touch, use the on-screen buttons.</p>
-      <p>Dash and Overdrive share energy. Energy recharges quickly and a clean rail release adds an extra charge. Esc pauses and R restarts.</p>
+      <p>Dash and Overdrive share energy. Violet pads and clean rail releases refill it. Esc pauses and R restarts.</p>
     </details>
   </section>
   <footer class="controls" hidden>
@@ -145,9 +147,14 @@ const mod = (n, d) => ((n % d) + d) % d;
 const HALF_WIDTH = 18;
 const RACE_STEP = 1 / 120;
 const GHOST_INTERVAL = 0.1;
-const STORAGE_KEY = 'polarityRush.meridian.v1';
-const medalTargets = [['Gold', 62], ['Silver', 69], ['Bronze', 80]];
+const STORAGE_KEY = 'polarityRush.meridian.v2';
+const SETTINGS_KEY = 'polarityRush.meridian.v1.settings';
+const DRIVE_COST = 38;
+const DRIVE_DURATION = 2.65;
+const PAD_CHARGE = 46;
+const medalTargets = [['Diamond', 39], ['Platinum', 42], ['Gold', 50], ['Silver', 59], ['Bronze', 70]];
 const sectorNames = ['The Sweep', 'The Chicane', 'The Hairpin'];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const knots = [
   [0,0], [0,330], [14,625], [110,860], [310,1000], [555,1080],
   [730,1085], [890,1170], [1020,1130], [1110,960],
@@ -199,6 +206,16 @@ const rails = [
   {start:marks[11] - 125, gold:marks[13] + 35, end:marks[13] + 85, side:-1}
 ];
 const railAt = distance => rails.find(rail => distance >= rail.start && distance < rail.end);
+const pads = [
+  [marks[1] + 20, 0],
+  [marks[4] + 48, .5],
+  [marks[7] + 25, -.45],
+  [marks[10] - 65, .48],
+  [marks[14] + 35, 0],
+  [marks[17] + 48, -.5],
+  [marks[20] + 8, .45]
+].map(([start,lane]) => ({start, end:start + 43, lane}));
+const PAD_HALF_WIDTH = .29;
 
 function readStorage(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -217,7 +234,7 @@ function loadBest() {
 }
 
 let best = loadBest();
-let settings = readStorage(STORAGE_KEY + '.settings', {});
+let settings = readStorage(SETTINGS_KEY, {});
 if (typeof settings !== 'object') settings = {};
 let soundOn = settings.sound !== false, ghostOn = settings.ghost !== false;
 let audioContext;
@@ -226,33 +243,116 @@ function updateSettings() {
   ui.ghost.textContent = ghostOn ? 'Ghost on' : 'Ghost off';
   ui.sound.setAttribute('aria-pressed', String(soundOn));
   ui.ghost.setAttribute('aria-pressed', String(ghostOn));
-  writeStorage(STORAGE_KEY + '.settings', {sound:soundOn, ghost:ghostOn});
+  writeStorage(SETTINGS_KEY, {sound:soundOn, ghost:ghostOn});
 }
 function enableAudio() {
   if (!soundOn) return;
   try {
     audioContext ??= new AudioContext();
     audioContext.resume().catch(() => {});
+    if (!soundRig) createSoundRig();
   } catch { /* Visual cues also work without Web Audio. */ }
 }
-function tone(from, to, duration, volume = .085) {
-  if (!soundOn || audioContext?.state !== 'running') return;
+let soundRig;
+function createSoundRig() {
+  const master = audioContext.createGain();
+  master.gain.value = .7;
+  const limiter = audioContext.createDynamicsCompressor();
+  master.connect(limiter).connect(audioContext.destination);
+  const engine = audioContext.createOscillator(), engineLow = audioContext.createOscillator();
+  const engineGain = audioContext.createGain(), engineFilter = audioContext.createBiquadFilter();
+  engine.type = 'sawtooth';
+  engineLow.type = 'sine';
+  engineFilter.type = 'lowpass';
+  engineFilter.frequency.value = 280;
+  engineGain.gain.value = 0;
+  engine.connect(engineFilter);
+  engineLow.connect(engineFilter);
+  engineFilter.connect(engineGain).connect(master);
+  engine.start();
+  engineLow.start();
+
+  const noise = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const wind = audioContext.createBufferSource(), windFilter = audioContext.createBiquadFilter();
+  const windGain = audioContext.createGain();
+  wind.buffer = noise;
+  wind.loop = true;
+  windFilter.type = 'bandpass';
+  windFilter.Q.value = .45;
+  windGain.gain.value = 0;
+  wind.connect(windFilter).connect(windGain).connect(master);
+  wind.start();
+  soundRig = {master, engine, engineLow, engineGain, engineFilter, noise, windFilter, windGain, lastUpdate:-1};
+}
+function updateEngine(force = false) {
+  if (!soundRig || audioContext.state !== 'running') return;
+  const now = audioContext.currentTime;
+  if (!force && now - soundRig.lastUpdate < .045) return;
+  soundRig.lastUpdate = now;
+  const active = soundOn && state === 'race';
+  const thrust = run.drive > 0 ? 1 : run.boost > 0 ? .65 : 0;
+  const speed = clamp(run.speed / 120,0,1);
+  const pitch = 44 + speed * 112 + thrust * 28;
+  soundRig.engine.frequency.setTargetAtTime(pitch,now,.07);
+  soundRig.engineLow.frequency.setTargetAtTime(pitch * .5,now,.07);
+  soundRig.engineFilter.frequency.setTargetAtTime(210 + speed * 480 + thrust * 400,now,.08);
+  soundRig.engineGain.gain.setTargetAtTime(active ? .055 + speed * .034 + thrust * .04 : 0,now,.055);
+  soundRig.windFilter.frequency.setTargetAtTime(250 + speed * 750,now,.08);
+  soundRig.windGain.gain.setTargetAtTime(active ? speed ** 2 * .18 + thrust * .06 : 0,now,.065);
+}
+const effects = {
+  dash: {sweeps:[[150,420,.12,.10]], noise:[1000,1900,.16,.24]},
+  drive: {sweeps:[[48,171,.55,.24,'sawtooth'],[135,530,.32,.09]], noise:[380,1580,.53,.37]},
+  lock: {sweeps:[[230,490,.15,.15],[540,375,.17,.10]], noise:[720,415,.18,.14]},
+  cue: {sweeps:[[870,1120,.19,.19],[460,680,.13,.09]]},
+  release: {sweeps:[[175,670,.38,.16,'sawtooth'],[590,1280,.23,.14]], noise:[540,1560,.42,.29]},
+  missed: {sweeps:[[330,100,.22,.11]]},
+  scrape: {sweeps:[[89,56,.16,.10]], noise:[1400,580,.24,.52]},
+  pad: {sweeps:[[360,780,.18,.15],[710,1250,.25,.11]], noise:[900,1870,.20,.15]},
+  ready: {sweeps:[[570,850,.15,.11],[890,1040,.19,.09]]},
+  finish: {sweeps:[[420,720,.34,.13],[650,970,.42,.09]]}
+};
+function playEffect(name) {
+  if (!soundOn || !soundRig || audioContext.state !== 'running') return;
+  const {sweeps, noise} = effects[name];
   const start = audioContext.currentTime;
-  const wave = audioContext.createOscillator(), gain = audioContext.createGain();
-  wave.type = 'triangle';
-  wave.frequency.setValueAtTime(from, start);
-  wave.frequency.exponentialRampToValueAtTime(to, start + duration);
-  gain.gain.setValueAtTime(.001, start);
-  gain.gain.exponentialRampToValueAtTime(volume, start + .018);
-  gain.gain.exponentialRampToValueAtTime(.001, start + duration);
-  wave.connect(gain).connect(audioContext.destination);
-  wave.start(start);
-  wave.stop(start + duration);
+  function envelope(node, duration, volume) {
+    const gain = audioContext.createGain();
+    gain.gain.setValueAtTime(.001,start);
+    gain.gain.exponentialRampToValueAtTime(volume,start + .013);
+    gain.gain.exponentialRampToValueAtTime(.001,start + duration);
+    node.connect(gain).connect(soundRig.master);
+  }
+  for (const [from,to,duration,volume,type = 'triangle'] of sweeps) {
+    const wave = audioContext.createOscillator();
+    wave.type = type;
+    wave.frequency.setValueAtTime(from,start);
+    wave.frequency.exponentialRampToValueAtTime(to,start + duration);
+    envelope(wave,duration,volume);
+    wave.start(start);
+    wave.stop(start + duration);
+  }
+  if (noise) {
+    const [from,to,duration,volume] = noise;
+    const burst = audioContext.createBufferSource(), filter = audioContext.createBiquadFilter();
+    burst.buffer = soundRig.noise;
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(from,start);
+    filter.frequency.exponentialRampToValueAtTime(to,start + duration);
+    burst.connect(filter);
+    envelope(filter,duration,volume);
+    burst.start(start);
+    burst.stop(start + duration);
+  }
 }
 ui.sound.onclick = () => {
   soundOn = !soundOn;
   updateSettings();
   enableAudio();
+  if (soundRig) soundRig.master.gain.setTargetAtTime(soundOn ? .7 : 0,audioContext.currentTime,.025);
+  updateEngine(true);
 };
 ui.ghost.onclick = () => { ghostOn = !ghostOn; updateSettings(); };
 updateSettings();
@@ -266,7 +366,8 @@ let run;
 function freshRun() {
   return {
     time:0, s:0, lane:0, lateral:0, speed:0, bank:0, cameraLane:0, energy:100,
-    dash:0, dashSide:0, drive:0, boost:0, rechargeDelay:0,
+    dash:0, dashSide:0, drive:0, boost:0, rechargeDelay:0, overdrives:0,
+    padsHit:new Set(), driveReady:true,
     lock:null, spentRail:null, releaseCue:false, scrapes:0, scraping:false, releases:0,
     cue:'', cueUntil:0, splits:[], samples:[[0,0,0]], lastTap:{left:-10,right:-10}
   };
@@ -301,6 +402,7 @@ function pauseRace() {
   run.lock = null;
   run.releaseCue = false;
   state = 'paused';
+  updateEngine(true);
   controls.hidden = ui.dashboard.hidden = ui.pause.hidden = true;
   panel.hidden = false;
   ui.mode.textContent = 'Meridian Circuit';
@@ -332,7 +434,8 @@ function finishRace() {
   ui.mode.textContent = medal ? medal + ' medal · Meridian Circuit' : 'Lap complete · Meridian Circuit';
   ui.title.textContent = formatTime(run.time);
   ui.brief.textContent = (record ? 'Personal best.' : 'Best ' + formatTime(best.time) + '.')
-    + '  ' + run.releases + ' clean ' + (run.releases === 1 ? 'release' : 'releases')
+    + '  ' + run.padsHit.size + '/' + pads.length + ' charge pads · ' + run.overdrives + ' Overdrive'
+    + (run.overdrives === 1 ? '' : 's') + ' · ' + run.releases + ' clean ' + (run.releases === 1 ? 'release' : 'releases')
     + ' · ' + run.scrapes + ' wall ' + (run.scrapes === 1 ? 'scrape' : 'scrapes');
   ui.splits.replaceChildren(...run.splits.map((split, index) => {
     const row = document.createElement('li'), name = document.createElement('span'), time = document.createElement('strong');
@@ -344,7 +447,7 @@ function finishRace() {
   ui.splits.hidden = ui.targets.hidden = false;
   ui.start.textContent = 'Race again';
   ui.start.focus();
-  tone(480, 860, .34);
+  playEffect('finish');
 }
 ui.targets.replaceChildren(...medalTargets.map(([name,time]) => {
   const cell = document.createElement('div'), target = document.createElement('strong');
@@ -358,7 +461,7 @@ ui.pause.onclick = pauseRace;
 function spendEnergy(amount) {
   if (run.energy < amount) return false;
   run.energy -= amount;
-  run.rechargeDelay = .45;
+  run.rechargeDelay = .28;
   return true;
 }
 function tapSteer(id) {
@@ -369,14 +472,16 @@ function tapSteer(id) {
     run.dash = .24;
     run.dashSide = id === 'left' ? -1 : 1;
     flash('Vector Dash', .7);
-    tone(240, 510, .14);
+    playEffect('dash');
   }
 }
 function overdrive() {
-  if (state !== 'race' || run.drive > 0 || !spendEnergy(48)) return;
-  run.drive = 2;
+  if (state !== 'race' || run.drive > 0 || !spendEnergy(DRIVE_COST)) return;
+  run.drive = DRIVE_DURATION;
+  run.driveReady = false;
+  run.overdrives++;
   flash('Overdrive', .85);
-  tone(105, 310, .25);
+  playEffect('drive');
 }
 function detach() {
   const rail = run.lock;
@@ -385,15 +490,15 @@ function detach() {
   run.spentRail = rail;
   run.releaseCue = false;
   if (run.s >= rail.gold && run.s < rail.end) {
-    run.boost = 4;
-    run.speed = Math.max(run.speed, 84);
-    run.energy = Math.min(100, run.energy + 41);
+    run.boost = 3.7;
+    run.speed = Math.max(run.speed, 133);
+    run.energy = Math.min(100, run.energy + 42);
     run.releases++;
     flash('Clean release · Exit boost');
-    tone(460, 980, .27);
+    playEffect('release');
   } else {
     flash('Early release', .8);
-    tone(280, 140, .15);
+    playEffect('missed');
   }
 }
 document.addEventListener('keydown', event => {
@@ -454,19 +559,19 @@ function step(dt) {
     run.lock = null;
     run.releaseCue = false;
     flash('Late release', .85);
-    tone(260, 126, .17);
+    playEffect('missed');
   }
   if (rail && rail !== run.spentRail && !run.lock && run.s < rail.gold
       && held('rail') && rail.side * run.lane > .29) {
     run.lock = rail;
-    tone(235, 395, .16);
+    playEffect('lock');
   }
   if (run.lock && !run.releaseCue && run.s >= run.lock.gold) {
     run.releaseCue = true;
-    tone(730, 1050, .18);
+    playEffect('cue');
   }
 
-  const drift = clamp(-curve * run.speed * 2.65, -.95, .95);
+  const drift = clamp(-curve * run.speed * 2.18, -.91, .91);
   if (run.lock) {
     run.lane = approach(run.lane, run.lock.side * .78, 8, dt);
     run.lateral = 0;
@@ -477,18 +582,33 @@ function step(dt) {
   const scraping = Math.abs(run.lane) > .99;
   if (scraping && !run.scraping) {
     run.scrapes++;
-    tone(92, 52, .13, .05);
+    playEffect('scrape');
   }
   run.scraping = scraping;
   run.lane = clamp(run.lane, -.99, .99);
   run.bank = approach(run.bank, steer * .34 - drift * .29 + (run.dash > 0 ? run.dashSide * .24 : 0), 8, dt);
   run.cameraLane = approach(run.cameraLane, run.lane, 5, dt);
-  const targetSpeed = scraping ? 35 : run.drive > 0 ? 96 : run.boost > 0 ? 87 : run.lock ? 74 : 69;
-  run.speed = approach(run.speed, targetSpeed, scraping ? 6 : 2.3, dt);
+  const thrustSpeed = run.boost > 2.15 ? 136 : run.drive > 0 ? 121 : run.boost > 0 ? 112 : run.lock ? 91 : 84;
+  const targetSpeed = scraping ? 43 : thrustSpeed;
+  run.speed = approach(run.speed, targetSpeed, scraping ? 6 : 3, dt);
   run.s += dt * run.speed / clamp(1 - curve * run.lane * HALF_WIDTH, .76, 1.24);
   run.time += dt;
   for (const timer of ['dash','drive','boost','rechargeDelay']) run[timer] = Math.max(0,run[timer] - dt);
-  if (!run.rechargeDelay && !run.drive) run.energy = Math.min(100, run.energy + 22 * dt);
+  if (!run.rechargeDelay) run.energy = Math.min(100, run.energy + (run.drive > 0 ? 8 : 23) * dt);
+  const pad = pads.find(pad => run.s >= pad.start && run.s < pad.end &&
+    Math.abs(run.lane - pad.lane) <= PAD_HALF_WIDTH && !run.padsHit.has(pad));
+  if (pad) {
+    run.padsHit.add(pad);
+    run.energy = Math.min(100,run.energy + PAD_CHARGE);
+    flash(run.energy >= 100 ? 'Charge pad · Energy full' : 'Charge pad · Energy gained');
+    playEffect('pad');
+  }
+  const ready = run.drive <= 0 && run.energy >= DRIVE_COST;
+  if (ready && !run.driveReady && !pad && !run.lock) {
+    if (run.time >= run.cueUntil) flash('Overdrive ready', .7);
+    playEffect('ready');
+  }
+  run.driveReady = ready;
 
   const checkpoint = sectorEnds[run.splits.length];
   if (oldS < checkpoint && run.s >= checkpoint) {
@@ -542,7 +662,9 @@ function updateHud() {
   const delta = best && ghostOn ? run.time - timeAtDistance(run.s) : null;
   ui.delta.textContent = delta === null ? (run.splits.length ? 'Sector ' + (run.splits.length + 1) + ' of 3' : '1 lap')
     : (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(2) + ' s vs best';
-  ui.drive.setAttribute('aria-disabled', String(run.energy < 48 || run.drive > 0));
+  ui.drive.setAttribute('aria-disabled', String(!run.driveReady));
+  ui.drive.dataset.ready = String(run.driveReady);
+  ui.drive.textContent = run.drive > 0 ? 'Boosting' : 'Overdrive';
   const rail = railAt(run.s);
   const isGold = !!run.lock && run.s >= run.lock.gold;
   ui.rail.dataset.release = String(isGold);
@@ -681,6 +803,19 @@ function draw() {
         strip(-18+tile*3,-15+tile*3,(tile + Math.floor(distance/7)) % 2 ? '#e9f9ff' : '#25354b');
       }
     }
+    const pad = pads.find(pad => distance >= pad.start && distance < pad.end);
+    if (pad) {
+      const left = (pad.lane - PAD_HALF_WIDTH) * HALF_WIDTH;
+      const right = (pad.lane + PAD_HALF_WIDTH) * HALF_WIDTH;
+      const used = run.padsHit.has(pad);
+      strip(left,right,used ? '#44384f' : '#623980');
+      strip(left,left+.42,used ? '#726281' : '#e098fc');
+      strip(right-.42,right,used ? '#726281' : '#e098fc');
+      if (!used && Math.round(s / segment) % 2 === 0) {
+        polygon([project(near,left+1),project(far,(left+right)/2),project(near,right-1),
+          project(path(s-2),(left+right)/2)],'#f6cbff');
+      }
+    }
     if (Math.round(s / segment) % 6 === 0) {
       for (const side of [-1,1]) {
         const post = project(near,side*21,0), top = project(near,side*21,4);
@@ -701,6 +836,21 @@ function draw() {
     const gp = project(path(ghost[0]),ghost[1]*HALF_WIDTH,2.3);
     if (gp) drawShip(gp[0],gp[1],clamp(focal/gp[2]*1.65,2,57),ghost[2],1,'#b8fff4',true);
   }
+  if (run.drive > 0 && !reducedMotion.matches) {
+    ctx.strokeStyle = '#ffc9ef45';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i=0; i<12; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const radius = .34 + mod(i * .137,.59);
+      const t = .4 + mod(run.time * (1.15 + i * .025) + i * .618,1) * .87;
+      const x = w * (.5 + side * radius * t);
+      const y = horizon + (h * (.15 + mod(i*.18,.53)) - horizon) * t;
+      ctx.moveTo(x,y);
+      ctx.lineTo(x + side * w * radius * .07,y + (y - horizon) * .07);
+    }
+    ctx.stroke();
+  }
   const ship = project(centre,run.lane*HALF_WIDTH,2.3);
   if (ship) {
     const color = run.drive > 0 ? '#fe73be' : run.boost > 0 ? '#ffd875' : '#61fbef';
@@ -718,6 +868,7 @@ function frame(now) {
     }
   }
   previous = now;
+  updateEngine();
   updateHud();
   draw();
   requestAnimationFrame(frame);
