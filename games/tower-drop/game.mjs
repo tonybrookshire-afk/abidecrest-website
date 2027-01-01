@@ -1,11 +1,12 @@
-import { levels, dailyLevel, initialState, moveError, move, complete, solve } from './puzzle.mjs';
+import { puzzleSets, dailyLevel, initialState, moveError, move, targetStacks, complete, solve } from './puzzle.mjs?v=5';
 
 const byId = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const today = new Date().toISOString().slice(0, 10);
 const towerName = index => ['A', 'B', 'C', 'Bonus 1', 'Bonus 2'][index];
-let level, state, mode, date, par, selected, history, hint;
+let level, state, mode, difficulty, date, par, selected, history, hint;
 const bonusNames = ['Bonus 1', 'Bonus 2'];
+const difficulties = { easy: 'Easy', normal: 'Normal', hard: 'Hard', daily: 'Daily challenge' };
 
 function ring(size) {
   const piece = document.createElement('span');
@@ -26,22 +27,30 @@ function validDate(value) {
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function challengeURL(puzzle = mode, day = date) {
+function challengeURL(puzzle = mode, group = difficulty, day = date) {
   const url = new URL(location.href);
   url.hash = '';
   url.search = '';
   if (puzzle === 'daily') url.searchParams.set('daily', day);
-  else url.searchParams.set('level', puzzle + 1);
+  else {
+    if (group !== 'easy') url.searchParams.set('difficulty', group);
+    url.searchParams.set('level', puzzle + 1);
+  }
   return url.href;
 }
 
-function openPuzzle(puzzle, day = today) {
+function openPuzzle(puzzle, group, day = today) {
   mode = puzzle;
+  difficulty = group;
   date = day;
-  level = mode === 'daily' ? dailyLevel(date) : levels[mode];
+  level = mode === 'daily' ? dailyLevel(date) : puzzleSets[difficulty][mode];
   par = solve(level, initialState(level)).distance;
   byId('puzzleTitle').textContent = level.name;
-  byId('puzzleDate').textContent = mode === 'daily' ? date + ' UTC' : '';
+  byId('puzzles').hidden = mode === 'daily';
+  for (const button of byId('difficulties').children) {
+    if (button.dataset.difficulty === difficulty) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
   for (const button of byId('puzzles').children) {
     if (button.dataset.puzzle === String(mode)) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
@@ -52,17 +61,31 @@ function openPuzzle(puzzle, day = today) {
 function openFromURL() {
   const params = new URLSearchParams(location.search);
   const day = params.get('daily');
-  if (params.has('daily')) openPuzzle('daily', validDate(day) ? day : today);
+  if (params.has('daily')) openPuzzle('daily', 'daily', validDate(day) ? day : today);
   else {
-    const entry = params.get('level') ?? '';
-    openPuzzle(/^[1-5]$/.test(entry) ? Number(entry) - 1 : 0);
+    const requested = params.get('difficulty');
+    const group = Object.hasOwn(puzzleSets, requested) ? requested : 'easy';
+    const entry = Number(params.get('level'));
+    const puzzle = Number.isInteger(entry) && entry > 0 && entry <= puzzleSets[group].length ? entry - 1 : 0;
+    openPuzzle(puzzle, group);
   }
 }
 
-function navigate(puzzle) {
-  const url = challengeURL(puzzle, today);
+function navigate(puzzle, group = difficulty) {
+  const url = challengeURL(puzzle, group, today);
   if (url !== location.href) window.history.pushState(null, '', url);
-  openPuzzle(puzzle);
+  openPuzzle(puzzle, group);
+}
+
+function nextPuzzle() {
+  if (mode === 'daily') return null;
+  if (mode + 1 < puzzleSets[difficulty].length) {
+    return { puzzle: mode + 1, group: difficulty, label: 'Next puzzle' };
+  }
+  const order = Object.keys(puzzleSets);
+  const group = order[order.indexOf(difficulty) + 1];
+  return group ? { puzzle: 0, group, label: 'Start ' + difficulties[group] }
+    : { puzzle: 'daily', group: 'daily', label: 'Daily challenge' };
 }
 
 function restart() {
@@ -77,11 +100,13 @@ function restart() {
     'Tap tower A, then an empty tower, to move the smallest ring.',
     'Try to make ring 2 drop onto the same tower as ring 3.',
   ];
-  message(instructions[mode] ?? 'Match the target stacks. The last ring you move off a starting tower can trigger a drop.');
+  if (difficulty === 'easy' && instructions[mode]) message(instructions[mode]);
+  else if (level.checkpoints) message('Match each set of target stacks in order. The next target appears when you complete this one.');
+  else message('Match the target stacks. The last ring you move off a starting tower can trigger a drop.');
 }
 
 function towerColumn(index) {
-  const goal = level.goal[index];
+  const goal = targetStacks(level, state)[index];
   const column = document.createElement('div');
   column.className = 'tower-column';
   const target = document.createElement('div');
@@ -128,6 +153,8 @@ function towerButton(index) {
 function render() {
   const focus = document.activeElement?.id;
   const won = complete(level, state);
+  byId('puzzleDetail').textContent = mode === 'daily' ? date + ' UTC'
+    : level.checkpoints ? 'Target ' + (state.checkpoint + 1) + ' of ' + (level.checkpoints.length + 1) : '';
   byId('playPanel').classList.toggle('is-won', won);
   byId('moves').textContent = history.length;
   byId('best').textContent = par;
@@ -207,8 +234,9 @@ function celebrate() {
   byId('victoryScore').textContent = score;
   byId('victoryPar').textContent = matchedPar ? 'You matched the three-tower par!'
     : 'Three-tower par · ' + par + ' moves';
-  byId('victoryNext').hidden = mode === 'daily';
-  byId('victoryNext').textContent = mode === levels.length - 1 ? 'Daily challenge' : 'Next puzzle';
+  const next = nextPuzzle();
+  byId('victoryNext').hidden = !next;
+  byId('victoryNext').textContent = next?.label ?? '';
   byId('victoryStatus').textContent = '';
   byId('victoryFallback').hidden = true;
   const solved = state;
@@ -246,6 +274,8 @@ function selectTower(index) {
   if (dropped) animateDrop(from, preview);
   if (complete(level, state)) {
     celebrate();
+  } else if (state.checkpoint > before.checkpoint) {
+    message('Target ' + state.checkpoint + ' matched. The board now shows target ' + (state.checkpoint + 1) + '.');
   } else if (dropped) {
     message('Ring ' + level.drops[before.next] + ' dropped onto tower ' + towerName(from) + '.');
   } else message('Ring ' + state.stacks[index].at(-1) + ' moved to tower ' + towerName(index) + '.');
@@ -274,9 +304,10 @@ async function sharePuzzle(fromVictory) {
   const input = byId(fromVictory ? 'victoryShareText' : 'shareText');
   const url = challengeURL();
   const count = state.capacity.filter(Boolean).length;
+  const puzzleName = level.name + (mode === 'daily' ? '' : ' (' + difficulties[difficulty] + ')');
   const text = complete(level, state)
-    ? 'I solved Tower Drop: ' + level.name + ' in ' + history.length + ' moves with ' + count + ' towers. Can you beat me?'
-    : 'Can you solve this Tower Drop puzzle?';
+    ? 'I solved Tower Drop: ' + puzzleName + ' in ' + history.length + ' moves with ' + count + ' towers. Can you beat me?'
+    : 'Can you solve ' + puzzleName + ' in Tower Drop?';
   const shareText = text + ' ' + url;
   if (navigator.share) {
     try {
@@ -303,15 +334,28 @@ byId('victoryShare').addEventListener('click', () => sharePuzzle(true));
 byId('closeVictory').addEventListener('click', () => byId('victory').close());
 byId('victoryReplay').addEventListener('click', restart);
 byId('victoryNext').addEventListener('click', () => {
-  if (mode !== 'daily') navigate(mode === levels.length - 1 ? 'daily' : mode + 1);
+  const next = nextPuzzle();
+  if (next) navigate(next.puzzle, next.group);
 });
 
-for (const [index, title] of [...levels.map((_, index) => [index, 'Puzzle ' + (index + 1)]), ['daily', 'Daily challenge']]) {
+for (const [group, title] of Object.entries(difficulties)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.difficulty = group;
+  button.textContent = title;
+  button.addEventListener('click', () => {
+    if (difficulty !== group) navigate(group === 'daily' ? 'daily' : 0, group);
+  });
+  byId('difficulties').append(button);
+}
+for (let index = 0; index < puzzleSets.easy.length; index++) {
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.puzzle = index;
-  button.textContent = title;
-  button.addEventListener('click', () => navigate(index));
+  button.textContent = 'Puzzle ' + (index + 1);
+  button.addEventListener('click', () => {
+    if (mode !== index) navigate(index);
+  });
   byId('puzzles').append(button);
 }
 window.addEventListener('popstate', openFromURL);

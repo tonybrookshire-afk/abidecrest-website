@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tower Drop | AbideCrest Media</title>
-  <meta name="description" content="A Tower of Hanoi puzzle with incoming rings. Clear the right tower, beat your best, and share the daily challenge.">
+  <meta name="description" content="A Tower of Hanoi game with incoming rings. Play 15 puzzles across Easy, Normal, and Hard, then share the daily challenge.">
   <link rel="canonical" href="https://www.abidecrest.com/games/tower-drop/">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script type="module" src="game.mjs?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script type="module" src="game.mjs?v=5"></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6826075264717320" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -15,11 +15,12 @@
   <main>
     <h1>Tower <em>Drop</em></h1>
     <p class="intro">Move the top ring. Clear a tower. Watch what drops.</p>
+    <nav id="difficulties" aria-label="Difficulty"></nav>
     <nav id="puzzles" aria-label="Puzzles"></nav>
     <div class="game-layout">
       <section class="panel play" id="playPanel" aria-labelledby="puzzleTitle">
         <div class="board-head">
-          <div><h2 id="puzzleTitle"></h2><span id="puzzleDate"></span></div>
+          <div><h2 id="puzzleTitle"></h2><span id="puzzleDetail"></span></div>
           <div class="metrics"><div><strong id="moves">0</strong><span>Moves</span></div><div><strong id="best">–</strong><span>3-tower par</span></div></div>
         </div>
         <div class="incoming"><span>Next drop</span><div id="incoming" role="group"></div></div>
@@ -45,6 +46,7 @@
             <li>Choose a tower’s top ring, then choose where to move it. Bigger rings always go below smaller rings.</li>
             <li>Each starting tower holds three rings. When you clear one, the next ring drops onto it if any remain.</li>
             <li>Use every incoming ring and match all three target stacks. Bonus towers must be empty at the finish.</li>
+            <li>Some puzzles have several targets. Match the stacks shown to reveal the next set without resetting the board or move count.</li>
           </ul>
         </details>
       </aside>

@@ -20,19 +20,20 @@ main { width: min(1060px, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 
 h1 { font-family: Georgia, serif; font-size: clamp(3rem, 10vw, 6rem); letter-spacing: -.07em; line-height: 1; margin: 0; }
 h1 em { color: var(--accent); font-weight: inherit; }
 .intro { color: var(--muted); margin: .65rem 0 1.45rem; }
-#puzzles, .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+#difficulties, #puzzles, .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+#difficulties { margin-bottom: .45rem; }
 #puzzles { margin-bottom: .85rem; }
 button, summary { cursor: pointer; }
 button { font: inherit; min-height: 44px; border: 1px solid var(--line); border-radius: .6rem; padding: .45rem .7rem; color: inherit; background: #24342e; touch-action: manipulation; }
 button:hover:not(:disabled) { border-color: var(--mint); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button:disabled { opacity: .45; cursor: default; }
-#puzzles button[aria-current] { background: var(--mint); color: #12201a; font-weight: 750; }
+#difficulties button[aria-current], #puzzles button[aria-current] { background: var(--mint); color: #12201a; font-weight: 750; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(235px, 1fr); gap: .85rem; align-items: start; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; }
 h2 { font-size: 1.1rem; margin: 0; }
 .board-head { display: flex; align-items: center; gap: .6rem; justify-content: space-between; }
-#puzzleDate { color: var(--muted); font-size: .8rem; }
+#puzzleDetail { color: var(--muted); font-size: .8rem; }
 .metrics { display: flex; gap: 1rem; text-align: center; }
 .metrics strong, .metrics span { display: block; }
 .metrics strong { color: var(--accent); font-size: 1.4rem; }
@@ -138,6 +139,7 @@ h2 { font-size: 1.1rem; margin: 0; }
 .ring[data-size="4"] { --ring: #8bdae1; --size: 68%; }
 .ring[data-size="5"] { --ring: #d2b2f3; --size: 79%; }
 .ring[data-size="6"] { --ring: #f7adc9; --size: 90%; }
+.ring[data-size="7"] { --ring: #b8c7fa; --size: 96%; }
 .tower small { color: #f1d8bf; }
 .tower.destination small { color: var(--mint); font-weight: 750; }
 .target {
