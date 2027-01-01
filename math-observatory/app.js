@@ -4,6 +4,20 @@ const $ = id => document.getElementById(id);
 const viewer = $("viewer");
 const fractal = $("fractal");
 const drawing = $("drawing");
+const juliaPanel = $("julia-panel");
+let juliaCanvas = $("julia-canvas");
+const juliaPresets = {
+  dendrite: { x: 0, y: 1 },
+  rabbit: { x: -0.122561, y: 0.744862 },
+  spiral: { x: -0.8, y: 0.156 }
+};
+let juliaPoint = { ...juliaPresets.spiral };
+let juliaGesture = null;
+let juliaGpu;
+const juliaVisible = () => mode === "mandel" && (tour ? Boolean(tour.julia) : $("julia-toggle").checked);
+const motionVisible = () => mode === "curve" && !tour && $("parameter-motion").checked;
+let motionPhase = 0;
+let motionHistory = 0;
 const plot = drawing.getContext("2d");
 const soundtrack = $("soundtrack");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,13 +68,15 @@ const config = () => ({
   autoShift: $("curve-auto-shift").checked,
   autoOffset: $("curve-auto-offset").checked,
   angle: +$("curve-angle").value,
+  motionPeriod: +$("motion-period").value,
+  afterimages: $("afterimages").checked,
   clearAfter: +$("curve-clear-after").value,
   palette: +$("palette").value,
   grid: $("grid").checked
 });
 
-function createFractalRenderer() {
-  const gl = fractal.getContext("webgl", { alpha: false, antialias: false, depth: false });
+function createFractalRenderer(canvas) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
 
   function compile(type, source) {
@@ -78,10 +94,10 @@ function createFractalRenderer() {
   `));
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `
     precision highp float;
-    uniform vec2 resolution, center;
+    uniform vec2 resolution, center, juliaSeed;
     uniform float span, palette;
     uniform int limit;
-    uniform bool showGrid;
+    uniform bool showGrid, isJulia;
 
     vec3 colors(float n) {
       vec3 deep = vec3(0.025, 0.14, 0.21);
@@ -105,13 +121,14 @@ function createFractalRenderer() {
 
     void main() {
       vec2 offset = (gl_FragCoord.xy - 0.5 * resolution) / min(resolution.x, resolution.y);
-      vec2 c = center + offset * span;
-      vec2 z = vec2(0.0);
+      vec2 pixel = center + offset * span;
+      vec2 c = isJulia ? juliaSeed : pixel;
+      vec2 z = isJulia ? pixel : vec2(0.0);
       float n = -1.0;
       float q = (c.x - 0.25) * (c.x - 0.25) + c.y * c.y;
       bool inside = q * (q + c.x - 0.25) < 0.25 * c.y * c.y
                  || dot(c + vec2(1.0, 0.0), c + vec2(1.0, 0.0)) < 0.0625;
-      if (!inside) {
+      if (isJulia || !inside) {
         for (int i = 0; i < 560; i++) {
           if (i >= limit) break;
           z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
@@ -127,9 +144,9 @@ function createFractalRenderer() {
       color *= vignette;
       if (showGrid) {
         float unit = pow(10.0, floor(log(span * 0.85) / log(10.0)));
-        vec2 cell = abs(fract(c / unit + 0.5) - 0.5) * unit;
-        float pixel = span / min(resolution.x, resolution.y);
-        float line = 1.0 - smoothstep(0.0, 1.5 * pixel, min(cell.x, cell.y));
+        vec2 cell = abs(fract(pixel / unit + 0.5) - 0.5) * unit;
+        float pixelSize = span / min(resolution.x, resolution.y);
+        float line = 1.0 - smoothstep(0.0, 1.5 * pixelSize, min(cell.x, cell.y));
         color = mix(color, vec3(0.75, 0.92, 1.0), 0.22 * line);
       }
       gl_FragColor = vec4(color, 1.0);
@@ -144,13 +161,13 @@ function createFractalRenderer() {
   const point = gl.getAttribLocation(program, "point");
   gl.enableVertexAttribArray(point);
   gl.vertexAttribPointer(point, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["resolution", "center", "span", "limit", "palette", "showGrid"]
+  const u = Object.fromEntries(["resolution", "center", "span", "limit", "palette", "showGrid", "juliaSeed", "isJulia"]
     .map(name => [name, gl.getUniformLocation(program, name)]));
 
-  return (view, width, height, detail, options) => {
-    if (fractal.width !== width || fractal.height !== height) {
-      fractal.width = width;
-      fractal.height = height;
+  return (view, width, height, detail, options, seed) => {
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
     gl.viewport(0, 0, width, height);
     gl.uniform2f(u.resolution, width, height);
@@ -159,6 +176,8 @@ function createFractalRenderer() {
     gl.uniform1i(u.limit, detail);
     gl.uniform1f(u.palette, options.palette);
     gl.uniform1i(u.showGrid, Number(options.grid));
+    gl.uniform1i(u.isJulia, Number(Boolean(seed)));
+    gl.uniform2f(u.juliaSeed, seed?.x ?? 0, seed?.y ?? 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
@@ -170,12 +189,13 @@ function useFallback() {
   if (fallback) return;
   fallback = document.createElement("canvas");
   fallback.setAttribute("aria-label", "Live Mandelbrot rendering");
+  fallback.className = "mandel-fallback";
   fractal.before(fallback);
   fractal.style.opacity = "0";
   fallback.hidden = mode !== "mandel";
   dirty = true;
 }
-try { renderGpu = createFractalRenderer(); }
+try { renderGpu = createFractalRenderer(fractal); }
 catch (error) { console.warn("WebGL renderer unavailable", error); }
 if (!renderGpu) useFallback();
 fractal.addEventListener("webglcontextlost", event => {
@@ -188,10 +208,10 @@ const cpuColors = [
   [[48,18,38],[199,79,61],[255,217,140]],
   [[23,23,69],[135,74,196],[184,232,255]]
 ];
-function renderCpu(view, width, height, limit, options) {
-  const context = fallback.getContext("2d", { alpha: false });
-  fallback.width = width;
-  fallback.height = height;
+function renderCpu(canvas, view, width, height, limit, options, seed) {
+  const context = canvas.getContext("2d", { alpha: false });
+  canvas.width = width;
+  canvas.height = height;
   const image = context.createImageData(width, height);
   const unit = (2.65 / view.zoom) / Math.min(width, height);
   const gridUnit = 10 ** Math.floor(Math.log10(2.65 * 0.85 / view.zoom));
@@ -202,12 +222,12 @@ function renderCpu(view, width, height, limit, options) {
       const cx = view.x + (col + 0.5 - width / 2) * unit;
       const q = (cx - 0.25) ** 2 + cy * cy;
       let n = -1;
-      if (q * (q + cx - 0.25) >= 0.25 * cy * cy && (cx + 1) ** 2 + cy * cy >= 0.0625) {
-        let x = 0;
-        let y = 0;
+      if (seed || q * (q + cx - 0.25) >= 0.25 * cy * cy && (cx + 1) ** 2 + cy * cy >= 0.0625) {
+        let x = seed ? cx : 0;
+        let y = seed ? cy : 0;
         for (let i = 0; i < limit; i++) {
-          const nextX = x * x - y * y + cx;
-          y = 2 * x * y + cy;
+          const nextX = x * x - y * y + (seed?.x ?? cx);
+          y = 2 * x * y + (seed?.y ?? cy);
           x = nextX;
           const d = x * x + y * y;
           if (d > 16) {
@@ -234,6 +254,56 @@ function renderCpu(view, width, height, limit, options) {
     }
   }
   context.putImageData(image, 0, 0);
+}
+
+function replaceJuliaCanvas() {
+  const replacement = juliaCanvas.cloneNode(false);
+  juliaCanvas.replaceWith(replacement);
+  juliaCanvas = replacement;
+  juliaGpu = null;
+  dirty = true;
+}
+
+function renderJulia(detail, options) {
+  if (juliaGpu === undefined) {
+    try { juliaGpu = createFractalRenderer(juliaCanvas); }
+    catch (error) {
+      console.warn("Julia WebGL renderer unavailable", error);
+      replaceJuliaCanvas();
+    }
+    juliaCanvas.addEventListener("webglcontextlost", event => {
+      event.preventDefault();
+      replaceJuliaCanvas();
+    }, { once: true });
+  }
+  const w = juliaPanel.clientWidth;
+  const h = juliaPanel.clientHeight;
+  if (!w || !h) return;
+  const seed = tour?.julia ? juliaPresets[tour.julia] : juliaPoint;
+  const dragging = juliaGesture?.marker;
+  const budget = juliaGpu ? (dragging ? 165000 : 520000) : (dragging ? 52000 : 110000);
+  const scale = Math.min(size.dpr, Math.sqrt(budget / (w * h)));
+  const args = [{ x: 0, y: 0, zoom: 0.76 }, Math.max(1, Math.round(w * scale)),
+    Math.max(1, Math.round(h * scale)), dragging ? Math.min(detail, 140) : detail, options, seed];
+  if (juliaGpu) juliaGpu(...args);
+  else renderCpu(juliaCanvas, ...args);
+
+  const marker = $("julia-marker");
+  const unit = 2.65 / (camera.zoom * Math.min(fractal.clientWidth, fractal.clientHeight));
+  const x = fractal.clientWidth / 2 + (seed.x - camera.x) / unit;
+  const y = fractal.clientHeight / 2 - (seed.y - camera.y) / unit;
+  marker.hidden = x < 8 || x > fractal.clientWidth - 8 || y < 8 || y > fractal.clientHeight - 8;
+  marker.style.left = `${x}px`;
+  marker.style.top = `${y}px`;
+  $("julia-caption").textContent = `Julia · c = ${seed.x.toFixed(4)} ${seed.y < 0 ? "−" : "+"} ${Math.abs(seed.y).toFixed(4)}i`;
+}
+
+function setJuliaPoint(x, y, preset = "custom") {
+  juliaPoint = { x: clamp(x, -4, 4), y: clamp(y, -4, 4) };
+  $("julia-real").value = Number(juliaPoint.x.toFixed(6));
+  $("julia-imaginary").value = Number(juliaPoint.y.toFixed(6));
+  $("julia-preset").value = preset;
+  dirty = true;
 }
 
 function drawGrid(w, h, color) {
@@ -455,16 +525,24 @@ function updateLabels() {
   const [title, description, formula] = copy[mode];
   const { curve, n } = config();
   const definition = CURVES[curve];
-  $("plot-title").textContent = mode === "curve" ? definition.name : title;
-  $("plot-description").textContent = description;
-  $("equation").textContent = mode === "curve" ? definition.equation(n) : formula;
-  $("curve-parameter").hidden = !definition.parameter;
+  $("plot-title").textContent = mode === "curve" ? definition.name : juliaVisible() ? "Mandelbrot and Julia" : title;
+  $("plot-description").textContent = juliaVisible() ? "Choose a point in the Mandelbrot plane to see its Julia set." : description;
+  $("equation").textContent = motionVisible() ? MOTION_FORMULAS[curve](n)
+    : mode === "curve" ? definition.equation(n) : formula;
+  $("curve-parameter").hidden = !definition.parameter || (motionVisible() && ["limacon", "ellipse", "superellipse"].includes(curve));
   $("curve-n-label").textContent = definition.parameter ?? "";
   $("zoom-tools").hidden = mode !== "mandel";
   $("zoom-readout").hidden = mode !== "mandel";
   $("measure").hidden = mode === "mandel";
   $("reset").hidden = mode !== "mandel";
-  $("hint").hidden = mode !== "mandel";
+  $("hint").hidden = mode !== "mandel" || Boolean(tour);
+  $("hint").textContent = juliaVisible() ? "Tap the plane or drag the marker to change c" : "Drag to pan · Scroll or pinch to zoom";
+  viewer.classList.toggle("julia-pair", juliaVisible());
+  juliaPanel.hidden = !juliaVisible();
+  $("mandel-caption").hidden = !juliaVisible();
+  $("julia-marker").hidden = !juliaVisible();
+  $("julia-toggle").disabled = Boolean(tour);
+  $("julia-settings").hidden = !$("julia-toggle").checked || Boolean(tour);
   $("fractal-options").hidden = mode !== "mandel";
   $("fib-options").hidden = mode !== "fib";
   $("curve-options").hidden = mode !== "curve";
@@ -484,14 +562,17 @@ function render(options) {
   const { w, h, dpr } = size;
   if (mode === "mandel") {
     const detail = Math.min(options.detail, 18 + Math.round((options.detail - 18) * progress));
+    const fw = fractal.clientWidth;
+    const fh = fractal.clientHeight;
     const quality = pointers.size || galleryState ? 0.54 : 0.36 + 0.64 * progress;
-    const ratio = Math.min(dpr, Math.sqrt(1650000 / (w * h))) * quality;
+    const ratio = Math.min(dpr, Math.sqrt(1650000 / (fw * fh))) * quality;
     if (renderGpu) {
-      renderGpu(camera, Math.max(1, Math.round(w * ratio)), Math.max(1, Math.round(h * ratio)), detail, options);
+      renderGpu(camera, Math.max(1, Math.round(fw * ratio)), Math.max(1, Math.round(fh * ratio)), detail, options);
     } else {
-      const cpuRatio = Math.min(ratio, Math.sqrt((galleryState ? 85000 : 220000) / (w * h)));
-      renderCpu(camera, Math.max(1, Math.round(w * cpuRatio)), Math.max(1, Math.round(h * cpuRatio)), detail, options);
+      const cpuRatio = Math.min(ratio, Math.sqrt((galleryState ? 85000 : 220000) / (fw * fh)));
+      renderCpu(fallback, camera, Math.max(1, Math.round(fw * cpuRatio)), Math.max(1, Math.round(fh * cpuRatio)), detail, options);
     }
+    if (juliaVisible()) renderJulia(detail, options);
     const atMaxZoom = camera.zoom >= maxZoom;
     const zoom = camera.zoom.toLocaleString("en-US", {
       minimumFractionDigits: camera.zoom < 100 ? 2 : 0,
@@ -521,6 +602,10 @@ function render(options) {
         : "";
       $("measure").textContent = `${step + 1} / ${options.count} squares`;
       $("coordinates").textContent = `F(${step + 1}) = ${current.label}${ratio}`;
+    } else if (motionVisible()) {
+      const label = drawParameterMotion(plot, w, h, options, theme, motionPhase, motionHistory, progress);
+      $("measure").textContent = label;
+      $("coordinates").textContent = `${label} · ${options.motionPeriod}-second sweep`;
     } else {
       const { active, trace, runs } = drawCurve(w, h, options, theme);
       const runLabel = runs > 1 ? `Run ${active + 1}/${runs} · ` : "";
@@ -530,10 +615,10 @@ function render(options) {
     }
   }
   if (curveLoop && progress >= 1) curveLoop.ready = true;
-  $("pause").disabled = curveLoop?.stopped || (progress >= 1 && !paused && !tour && !curveLoop);
+  $("pause").disabled = curveLoop?.stopped || (progress >= 1 && !paused && !tour && !curveLoop && !motionVisible());
   $("progress").value = progress;
   $("progress-label").value = curveLoop?.stopped ? "Stopped"
-    : paused ? "Paused" : curveLoop ? "Continuous" : progress >= 1 ? "Complete" : "Building";
+    : paused ? "Paused" : curveLoop ? "Continuous" : motionVisible() ? "Animating" : progress >= 1 ? "Complete" : "Building";
   if (tour && progress >= 1) tour.ready = true;
   updateTourStatus();
 }
@@ -546,6 +631,8 @@ function setPause(value) {
   dirty = true;
 }
 function restart(animate = true) {
+  motionPhase = 0;
+  motionHistory = 0;
   if (curveLoop?.stopped) curveLoop = null;
   if (curveLoop) {
     resetCurveLoop();
@@ -571,10 +658,15 @@ function updateControls() {
   $("curve-value").value = n;
   $("curve-runs-value").value = runs;
   const looping = $("curve-loop").checked;
-  $("curve-runs-field").hidden = looping;
+  const motion = motionVisible();
+  $("motion-options").hidden = !motion;
+  $("motion-period-value").value = `${$("motion-period").value} s`;
+  $("curve-loop-label").hidden = motion;
+  viewer.classList.toggle("motion-view", motion);
+  $("curve-runs-field").hidden = looping || motion;
   $("curve-loop-options").hidden = !looping;
   $("curve-angle-field").hidden = !$("curve-auto-offset").checked;
-  $("curve-shifts").hidden = looping ? !$("curve-auto-shift").checked : runs === 1;
+  $("curve-shifts").hidden = motion || (looping ? !$("curve-auto-shift").checked : runs === 1);
   $("curve-angle-value").value = `${$("curve-angle").value}°`;
   $("curve-clear-after-value").value = $("curve-clear-after").value;
   updateCurveLoopControls();
@@ -597,7 +689,7 @@ for (const button of document.querySelectorAll(".mode")) {
 for (const id of [
   "speed", "details", "terms", "curve-n", "curve-type", "curve-colors", "curve-runs",
   "curve-shift-x", "curve-shift-y", "curve-auto-shift", "curve-auto-offset", "curve-angle",
-  "curve-clear-after", "palette", "grid", "labels"
+  "curve-clear-after", "julia-toggle", "motion-period", "afterimages", "palette", "grid", "labels"
 ]) {
   $(id).addEventListener("input", () => {
     if (id === "curve-type") stopTour();
@@ -606,6 +698,26 @@ for (const id of [
     if (["terms", "curve-n", "curve-type"].includes(id)) restart(!reduceMotion);
   });
 }
+$("julia-preset").addEventListener("change", () => {
+  const name = $("julia-preset").value;
+  const point = juliaPresets[name];
+  if (point) setJuliaPoint(point.x, point.y, name);
+});
+for (const id of ["julia-real", "julia-imaginary"]) {
+  $(id).addEventListener("change", () => {
+    const x = $("julia-real").valueAsNumber;
+    const y = $("julia-imaginary").valueAsNumber;
+    setJuliaPoint(Number.isFinite(x) ? x : juliaPoint.x, Number.isFinite(y) ? y : juliaPoint.y);
+  });
+}
+$("parameter-motion").addEventListener("change", () => {
+  if ($("parameter-motion").checked) {
+    stopTour();
+    discardCurveLoop();
+  }
+  updateControls();
+  restart(!reduceMotion);
+});
 $("location").addEventListener("change", () => {
   stopTour();
   resetMandel(+$("location").value);
@@ -630,12 +742,16 @@ function tourEntries(scope) {
   const fractals = Array.from($("location").options, (option, location) => ({
     mode: "mandel", location, title: option.textContent
   }));
-  return [...fractals, { mode: "fib", title: "Fibonacci spiral" }, ...allCurves];
+  const julias = [...$("julia-preset").options]
+    .filter(option => option.value in juliaPresets)
+    .map(option => ({ mode: "mandel", location: 0, julia: option.value, title: `Julia · ${option.textContent}` }));
+  return [...fractals, ...julias, { mode: "fib", title: "Fibonacci spiral" }, ...allCurves];
 }
 
 function showTourEntry() {
   const entry = tour.entries[tour.index % tour.entries.length];
   mode = entry.mode;
+  tour.julia = entry.julia;
   if (mode === "mandel") {
     camera = { ...sites[entry.location] };
     $("location").value = String(entry.location);
@@ -675,6 +791,7 @@ function updateTourStatus() {
 function stopTour(finished = false) {
   tour = null;
   tourFinished = finished;
+  updateLabels();
   setPause(false);
   updateTourStatus();
 }
@@ -697,6 +814,7 @@ $("tour-toggle").addEventListener("click", () => {
   }
   tourFinished = false;
   discardCurveLoop();
+  $("parameter-motion").checked = false;
   tour = {
     entries: tourEntries($("tour-scope").value),
     passes: +$("tour-passes").value,
@@ -720,9 +838,10 @@ function updateGalleryPause() {
   const continuous = Boolean(galleryState?.continuesLoop && curveLoop && !curveLoop.stopped);
   const action = paused ? "Resume" : "Pause";
   const control = $("gallery-pause");
-  const label = continuous ? `${action} graphing` : `${action} tour`;
+  const motion = galleryState?.continuesMotion;
+  const label = continuous || motion ? `${action} graphing` : `${action} tour`;
   if (control.textContent !== label) control.textContent = label;
-  control.hidden = !continuous && (!galleryState?.continuesTour || !tour);
+  control.hidden = !continuous && !motion && (!galleryState?.continuesTour || !tour);
 }
 
 function updateCurveLoopControls() {
@@ -787,7 +906,7 @@ function offset(clientX, clientY) {
 }
 function zoomAt(factor, anchor = { x: 0, y: 0 }, moved = anchor) {
   const next = clamp(camera.zoom * factor, minZoom, maxZoom);
-  const base = 2.65 / Math.min(size.w, size.h);
+  const base = 2.65 / Math.min(fractal.clientWidth, fractal.clientHeight);
   camera.x += (anchor.x / camera.zoom - moved.x / next) * base;
   camera.y -= (anchor.y / camera.zoom - moved.y / next) * base;
   camera.zoom = next;
@@ -802,18 +921,35 @@ fractal.addEventListener("wheel", event => {
   zoomAt(Math.exp(clamp(-delta * 0.002, -1, 1)), offset(event.clientX, event.clientY));
 }, { passive: false });
 fractal.addEventListener("dblclick", event => {
-  if (!galleryState) zoomAt(2, offset(event.clientX, event.clientY));
+  if (!galleryState && !juliaVisible()) zoomAt(2, offset(event.clientX, event.clientY));
 });
 fractal.addEventListener("pointerdown", event => {
-  if (galleryState || event.button !== 0 || pointers.size >= 2) return;
+  if ((galleryState && !juliaVisible()) || event.button !== 0 || pointers.size >= 2) return;
+  const start = offset(event.clientX, event.clientY);
   fractal.setPointerCapture(event.pointerId);
-  pointers.set(event.pointerId, offset(event.clientX, event.clientY));
+  if (juliaVisible() && !tour && !pointers.size) {
+    const unit = 2.65 / (camera.zoom * Math.min(fractal.clientWidth, fractal.clientHeight));
+    const distance = Math.hypot(start.x - (juliaPoint.x - camera.x) / unit, start.y + (juliaPoint.y - camera.y) / unit);
+    juliaGesture = { id: event.pointerId, start, marker: distance <= 20, moved: false };
+  } else {
+    juliaGesture = null;
+  }
+  pointers.set(event.pointerId, start);
 });
 fractal.addEventListener("pointermove", event => {
   const before = pointers.get(event.pointerId);
   if (!before) return;
   const after = offset(event.clientX, event.clientY);
   pointers.set(event.pointerId, after);
+  if (juliaGesture?.id === event.pointerId) {
+    const start = juliaGesture.start;
+    juliaGesture.moved ||= Math.hypot(after.x - start.x, after.y - start.y) > 5;
+    if (juliaGesture.marker) {
+      selectJuliaAt(after);
+      return;
+    }
+    if (!juliaGesture.moved) return;
+  }
   if (pointers.size === 1) {
     zoomAt(1, before, after);
   } else {
@@ -823,28 +959,36 @@ fractal.addEventListener("pointermove", event => {
     zoomAt(Math.max(1, distance(after)) / Math.max(1, distance(before)), center(before), center(after));
   }
 });
+function selectJuliaAt(point) {
+  const unit = 2.65 / (camera.zoom * Math.min(fractal.clientWidth, fractal.clientHeight));
+  setJuliaPoint(camera.x + point.x * unit, camera.y - point.y * unit);
+}
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
   fractal.addEventListener(type, event => {
+    if (juliaGesture?.id === event.pointerId) {
+      if (type === "pointerup" && !juliaGesture.moved && !juliaGesture.marker) selectJuliaAt(juliaGesture.start);
+      juliaGesture = null;
+    }
     if (pointers.delete(event.pointerId)) dirty = true;
   });
 }
 
 const galleryInert = [...document.querySelectorAll(".masthead, .sidebar, .plot-heading, .transport, .tour-status, .plot-footer")];
 $("gallery").addEventListener("click", () => {
-  galleryState = { camera: { ...camera }, progress, paused, continuesTour: Boolean(tour), continuesLoop: Boolean(curveLoop) };
+  galleryState = { camera: { ...camera }, progress, paused, continuesTour: Boolean(tour), continuesLoop: Boolean(curveLoop), continuesMotion: motionVisible() };
   galleryTime = 0;
   document.body.classList.add("gallery");
   for (const element of galleryInert) element.inert = true;
   $("gallery-exit").hidden = false;
   $("gallery-exit").focus();
   if (viewer.requestFullscreen) viewer.requestFullscreen().catch(() => {});
-  if (!tour && !curveLoop) restart(!reduceMotion);
+  if (!tour && !curveLoop && !motionVisible()) restart(!reduceMotion);
   updateCurveLoopControls();
   updateTourStatus();
 });
 function exitGallery() {
   if (!galleryState) return;
-  if (!galleryState.continuesTour && !galleryState.continuesLoop) ({ camera, progress, paused } = galleryState);
+  if (!galleryState.continuesTour && !galleryState.continuesLoop && !galleryState.continuesMotion) ({ camera, progress, paused } = galleryState);
   galleryState = null;
   document.body.classList.remove("gallery");
   for (const element of galleryInert) element.inert = false;
@@ -888,8 +1032,8 @@ function animate(now) {
   advanceTour(delta);
   const options = config();
   advanceCurveLoop(delta, options.clearAfter);
-  const duration = { mandel: 3.4, fib: Math.max(8, options.count * 0.66), curve: curveLoop ? 8 : 8 + (options.runs - 1) * 2 }[mode];
-  if (galleryState && !galleryState.continuesTour && !galleryState.continuesLoop && !reduceMotion) {
+  const duration = { mandel: 3.4, fib: Math.max(8, options.count * 0.66), curve: motionVisible() ? 3 : curveLoop ? 8 : 8 + (options.runs - 1) * 2 }[mode];
+  if (galleryState && !galleryState.continuesTour && !galleryState.continuesLoop && !galleryState.continuesMotion && !juliaVisible() && !reduceMotion) {
     galleryTime += delta;
     if (mode === "mandel") {
       const segment = 20;
@@ -911,7 +1055,13 @@ function animate(now) {
     progress = Math.min(1, progress + delta * options.speed / duration);
     dirty = true;
   }
-  const interval = mode !== "mandel" ? 16 : renderGpu ? 32 : 105;
+  if (motionVisible() && !paused) {
+    const phaseStep = delta / options.motionPeriod;
+    motionPhase = (motionPhase + phaseStep) % 1;
+    motionHistory = Math.min(0.12, motionHistory + phaseStep);
+    dirty = true;
+  }
+  const interval = motionVisible() ? 32 : mode !== "mandel" ? 16 : (renderGpu && (!juliaVisible() || juliaGpu !== null)) ? 32 : 105;
   if (dirty && now - lastRender >= interval) {
     render(options);
     lastRender = now;

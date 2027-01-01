@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c111a">
-<meta name="description" content="Explore live fractals, Fibonacci spirals and parametric curves.">
+<meta name="description" content="Explore Mandelbrot and Julia fractals, Fibonacci spirals, and animated parametric curves.">
 <title>Math Observatory | AbideCrest Media</title>
 <link rel="canonical" href="https://www.abidecrest.com/math-observatory/">
 <link rel="stylesheet" href="style.css">
 <script src="curves.js" defer></script>
+<script src="motion.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -38,6 +39,16 @@
         <label class="picker" for="location">View
           <select id="location"><option value="0">Full set</option><option value="1">Seahorse Valley</option><option value="2">Elephant Valley</option><option value="3">Mini Mandelbrot</option></select>
         </label>
+        <label class="check"><input id="julia-toggle" type="checkbox"> Julia explorer</label>
+        <div id="julia-settings" hidden>
+          <label class="picker" for="julia-preset">Julia point
+            <select id="julia-preset"><option value="dendrite">Dendrite</option><option value="rabbit">Douady rabbit</option><option value="spiral" selected>Spiral</option><option value="custom">Custom</option></select>
+          </label>
+          <div class="julia-inputs">
+            <label>Real <input id="julia-real" type="number" step="0.001" min="-4" max="4" value="-0.8"></label>
+            <label>Imaginary <input id="julia-imaginary" type="number" step="0.001" min="-4" max="4" value="0.156"></label>
+          </div>
+        </div>
       </div>
       <div id="fib-options" hidden>
         <div class="field"><label for="terms">Square count</label><output id="terms-value" for="terms">24</output><input id="terms" type="range" min="4" max="100" value="24"></div>
@@ -51,7 +62,12 @@
         <label class="picker" for="curve-colors">Line colors
           <select id="curve-colors"><option value="solid">Solid</option><option value="spectrum">Spectrum along the line</option><option value="runs">Different color per run</option></select>
         </label>
-        <label class="check curve-loop-toggle"><input id="curve-loop" type="checkbox"> Continuous graphing</label>
+        <label class="check"><input id="parameter-motion" type="checkbox"> Animate parameter</label>
+        <div id="motion-options" hidden>
+          <div class="field"><label for="motion-period">Sweep period</label><output id="motion-period-value" for="motion-period">10 s</output><input id="motion-period" type="range" min="4" max="24" value="10"></div>
+          <label class="check"><input id="afterimages" type="checkbox" checked> Fading trails</label>
+        </div>
+        <label class="check curve-loop-toggle" id="curve-loop-label"><input id="curve-loop" type="checkbox"> Continuous graphing</label>
         <div id="curve-loop-options" hidden>
           <label class="check"><input id="curve-auto-shift" type="checkbox" checked> Auto shift</label>
           <label class="check"><input id="curve-auto-offset" type="checkbox"> Auto offset (rotate)</label>
@@ -83,6 +99,12 @@
     <div class="plot-heading"><div><h2 id="plot-title">Mandelbrot set</h2><p id="plot-description">Explore the boundary of the set in the complex plane.</p></div><div class="equation" id="equation">zₙ₊₁ = zₙ² + c</div></div>
     <div class="viewer" id="viewer">
       <canvas id="fractal" aria-label="Live Mandelbrot rendering"></canvas>
+      <div id="julia-panel" hidden>
+        <canvas id="julia-canvas" aria-label="Live Julia set"></canvas>
+        <span class="chip" id="julia-caption"></span>
+      </div>
+      <span id="julia-marker" aria-hidden="true" hidden></span>
+      <span class="chip" id="mandel-caption" hidden>Mandelbrot</span>
       <canvas id="drawing" aria-label="Live mathematical drawing" hidden></canvas>
       <div class="overlay">
         <div class="chip" id="measure" hidden></div>
