@@ -6,8 +6,8 @@
   <title>Tower Drop | AbideCrest Media</title>
   <meta name="description" content="A Tower of Hanoi puzzle with incoming rings. Clear the right tower, beat your best, and share the daily challenge.">
   <link rel="canonical" href="https://www.abidecrest.com/games/tower-drop/">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script type="module" src="game.mjs?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script type="module" src="game.mjs?v=4"></script>
 </head>
 <body>
   <header class="topbar"><div><a href="../../">AbideCrest Media</a><a href="../">All games</a></div></header>
@@ -22,7 +22,7 @@
           <div class="metrics"><div><strong id="moves">0</strong><span>Moves</span></div><div><strong id="best">–</strong><span>3-tower par</span></div></div>
         </div>
         <div class="incoming"><span>Next drop</span><div id="incoming" role="group"></div></div>
-        <div id="board" class="tower-grid" aria-label="Towers"></div>
+        <div id="board" class="tower-grid" role="group" aria-label="Towers and target stacks"></div>
         <div id="bonusBoard" class="tower-grid bonus-grid" aria-label="Bonus towers" hidden></div>
         <p id="status" class="status" role="status"></p>
         <div class="actions">
@@ -34,10 +34,6 @@
         <div id="shareFallback" class="share-fallback" hidden><label for="shareText">Copy and share</label><input id="shareText" readonly></div>
       </section>
       <aside>
-        <section class="panel goal-panel" aria-labelledby="goalTitle">
-          <h2 id="goalTitle">Target stacks</h2>
-          <div id="goals"></div>
-        </section>
         <section class="panel bonus-panel" aria-labelledby="bonusTitle">
           <h2 id="bonusTitle">Bonus towers</h2>
           <p>Open up to two extra towers. Add one slot at a time, up to three per tower. Slots are free in this prototype.</p>

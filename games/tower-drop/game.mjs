@@ -1,14 +1,15 @@
 import { levels, dailyLevel, initialState, moveError, move, complete, solve } from './puzzle.mjs';
 
 const byId = id => document.getElementById(id);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const today = new Date().toISOString().slice(0, 10);
 const towerName = index => ['A', 'B', 'C', 'Bonus 1', 'Bonus 2'][index];
 let level, state, mode, date, par, selected, history, hint;
 const bonusNames = ['Bonus 1', 'Bonus 2'];
 
-function ring(size, dropped = false) {
+function ring(size) {
   const piece = document.createElement('span');
-  piece.className = dropped ? 'ring drop' : 'ring';
+  piece.className = 'ring';
   piece.dataset.size = size;
   piece.textContent = size;
   piece.setAttribute('aria-hidden', 'true');
@@ -45,7 +46,6 @@ function openPuzzle(puzzle, day = today) {
     if (button.dataset.puzzle === String(mode)) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
   }
-  renderGoals();
   restart();
 }
 
@@ -80,24 +80,29 @@ function restart() {
   message(instructions[mode] ?? 'Match the target stacks. The last ring you move off a starting tower can trigger a drop.');
 }
 
-function renderGoals() {
-  byId('goals').replaceChildren(...level.goal.map((goal, index) => {
-    const item = document.createElement('div');
-    item.className = 'target';
-    item.setAttribute('role', 'group');
-    item.setAttribute('aria-label', 'Tower ' + towerName(index) + ', ' + (goal.length ? 'bottom to top: ' + goal.join(', ') : 'empty'));
-    const letter = document.createElement('strong');
-    letter.textContent = towerName(index);
-    const stack = document.createElement('div');
-    stack.className = 'target-stack';
-    if (goal.length) stack.append(...goal.map(size => ring(size)));
-    else stack.textContent = 'Empty';
-    item.append(letter, stack);
-    return item;
-  }));
+function towerColumn(index) {
+  const goal = level.goal[index];
+  const column = document.createElement('div');
+  column.className = 'tower-column';
+  const target = document.createElement('div');
+  target.className = 'target';
+  target.id = 'target-' + index;
+  target.setAttribute('role', 'group');
+  target.setAttribute('aria-label', 'Target for tower ' + towerName(index) + ', ' + (goal.length ? 'rings bottom to top: ' + goal.join(', ') : 'empty'));
+  const caption = document.createElement('small');
+  caption.textContent = 'Target';
+  const stack = document.createElement('div');
+  stack.className = 'target-stack';
+  if (goal.length) stack.append(...goal.map(size => ring(size)));
+  else stack.textContent = 'Empty';
+  target.append(caption, stack);
+  const button = towerButton(index);
+  button.setAttribute('aria-describedby', target.id);
+  column.append(button, target);
+  return column;
 }
 
-function towerButton(index, dropTower) {
+function towerButton(index) {
   const stack = state.stacks[index];
   const canLand = selected !== null && !moveError(state, selected, index);
   const button = document.createElement('button');
@@ -110,7 +115,7 @@ function towerButton(index, dropTower) {
   if (canLand) button.classList.add('destination');
   const pieces = document.createElement('span');
   pieces.className = 'stack';
-  pieces.append(...stack.map(size => ring(size, dropTower === index)));
+  pieces.append(...stack.map(size => ring(size)));
   const name = document.createElement('strong');
   name.textContent = towerName(index);
   const label = document.createElement('small');
@@ -120,7 +125,7 @@ function towerButton(index, dropTower) {
   return button;
 }
 
-function render(dropTower = null) {
+function render() {
   const focus = document.activeElement?.id;
   const won = complete(level, state);
   byId('playPanel').classList.toggle('is-won', won);
@@ -135,10 +140,10 @@ function render(dropTower = null) {
   byId('incoming').setAttribute('aria-label', upcoming.length ? 'Incoming sizes in order: ' + upcoming.join(', ') : 'No incoming rings');
   if (!upcoming.length) byId('incoming').textContent = 'None';
 
-  byId('board').replaceChildren(...[0, 1, 2].map(index => towerButton(index, dropTower)));
+  byId('board').replaceChildren(...[0, 1, 2].map(towerColumn));
   const bonus = [3, 4].filter(index => state.capacity[index]);
   byId('bonusBoard').hidden = bonus.length === 0;
-  byId('bonusBoard').replaceChildren(...bonus.map(index => towerButton(index, dropTower)));
+  byId('bonusBoard').replaceChildren(...bonus.map(towerButton));
 
   const controls = bonusNames.map((name, offset) => {
     const index = offset + 3;
@@ -167,6 +172,24 @@ function render(dropTower = null) {
   }
 }
 
+function animateDrop(tower, preview) {
+  const piece = byId('tower-' + tower).querySelector('.stack .ring');
+  if (!piece?.animate || !preview?.width || reducedMotion.matches) return;
+  const target = piece.getBoundingClientRect();
+  if (!target.width) return;
+  const x = preview.left + (preview.width - target.width) / 2 - target.left;
+  const y = preview.top + (preview.height - target.height) / 2 - target.top;
+  const scale = preview.width / target.width;
+  const fallHeight = Math.min(y, -48);
+  piece.animate([
+    { transform: `translate(${x}px, ${y}px) scale(${scale})`, offset: 0, easing: 'ease-in-out' },
+    { transform: `translateY(${fallHeight}px) scale(1)`, offset: .42, easing: 'ease-in' },
+    { transform: 'translateY(2px) scaleY(.9)', offset: .77, easing: 'ease-out' },
+    { transform: 'translateY(-5px)', offset: .89, easing: 'ease-in' },
+    { transform: 'none', offset: 1 },
+  ], { duration: 540 });
+}
+
 function destinationMessage() {
   const destinations = state.stacks.flatMap((_, index) =>
     moveError(state, selected, index) ? [] : [towerName(index)]
@@ -188,8 +211,14 @@ function celebrate() {
   byId('victoryNext').textContent = mode === levels.length - 1 ? 'Daily challenge' : 'Next puzzle';
   byId('victoryStatus').textContent = '';
   byId('victoryFallback').hidden = true;
-  byId('victory').showModal();
-  if (mode === 'daily') byId('victoryReplay').focus();
+  const solved = state;
+  const open = () => {
+    if (state !== solved) return;
+    byId('victory').showModal();
+    if (mode === 'daily') byId('victoryReplay').focus();
+  };
+  if (reducedMotion.matches) open();
+  else window.setTimeout(open, 620);
 }
 
 function selectTower(index) {
@@ -209,10 +238,12 @@ function selectTower(index) {
   }
   const before = state;
   state = move(level, state, from, index);
+  const dropped = state.next > before.next;
+  const preview = dropped ? byId('incoming').firstElementChild?.getBoundingClientRect() : null;
   history.push(before);
   selected = null;
-  const dropped = state.next > before.next;
-  render(dropped ? from : null);
+  render();
+  if (dropped) animateDrop(from, preview);
   if (complete(level, state)) {
     celebrate();
   } else if (dropped) {
